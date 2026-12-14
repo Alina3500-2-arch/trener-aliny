@@ -39,7 +39,8 @@ window.PlannerCore = (function () {
   function occurrence(rule, day) {
     if (!rule || day < rule.from || (rule.until && day >= rule.until) || rule.skipped?.[day]) return null;
     if (!rule.weekdays.includes(parse(day).getDay())) return null;
-    return { id: rule.id, title: rule.title, time: rule.time, link: rule.link, done: !!rule.done?.[day], recurring: true };
+    var pub=window.PublicationCheck?.summary(rule,day);
+    return { id: rule.id, title: rule.title, time: pub?.time||rule.time, link: rule.link, done: pub&&!pub.manual?!!pub.done:!!rule.done?.[day], recurring: true, pub:pub };
   }
 
   function startSeries(db, day, task, weekdays, done) {
@@ -150,10 +151,10 @@ window.PlannerCore = (function () {
       var repeated = Object.values(series(db)).map(function (rule) {
         var t = occurrence(rule, D.date);
         if (!t) return null;
-        var state = t.done ? 'done' : D.date < today ? 'missed' : 'open';
+        var state = t.done ? 'done' : t.pub?.alert ? 'overdue' : D.date < today && !t.pub ? 'missed' : 'open';
         var schedule = rule.weekdays.length === 7 ? 'Каждый день' :
           NAMES.filter(function (_, i) { return rule.weekdays.includes((i + 1) % 7); }).join(' · ');
-        return { ...item(D.date, t, state, '', D.date >= today), recurring: true, schedule: schedule };
+        return { ...item(D.date, t, state, t.done&&t.pub?.manual?'Вручную':t.pub?.note||'', D.date >= today&&(!t.pub||t.pub.manual)), pubLate:!!t.pub?.alert&&!t.done, recurring: true, schedule: schedule };
       }).filter(Boolean);
       var items = [];
       (db[D.date] || []).forEach(function (t) {

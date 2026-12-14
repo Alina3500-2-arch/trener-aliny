@@ -169,7 +169,12 @@ body{font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-ser
 .budget{margin:8px 0;padding:10px 12px;border-radius:14px;background:#fff2f7;font-size:13px;color:#863859}
 .worktime{border:0;border-radius:12px;padding:7px;background:#fff1f6;color:#9d365e;font-size:12px;flex-shrink:0;line-height:1.45}
 .line .txt{min-width:0;overflow-wrap:anywhere}
-</style></head><body><header><div class="hrow"><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 6.5 1.5 1.5 3-3"/><path d="m3.5 13.5 1.5 1.5 3-3"/><circle cx="5.5" cy="19.5" r="1.5"/><path d="M11 6.5h10M11 13.5h10M11 19.5h10"/></svg><h1>Планировщик</h1><span class="hcount" id="hcount"></span><button class="hplus" id="add-today" aria-label="Добавить дело">+</button></div><button id="siri-import" class="siri">↻ Подтянуть из Напоминаний</button><button id="mode-toggle" class="siri" style="margin-left:16px"></button></header><div class="weeknav" id="weeknav"><button id="wk-prev" aria-label="Прошлая неделя">‹</button><button id="wk-title"></button><button id="wk-next" aria-label="Следующая неделя">›</button></div><div class="diary" id="diary"></div><div class="hint-line">Кружок — отметить · название ежедневной задачи — история · свайп — изменить или удалить · <span style="color:#e5484d">✕</span> не сделано в срок</div><div id="dialog-root"></div><dialog class="month-dialog" id="month-history" aria-labelledby="month-task"></dialog><script src="december-plan.js"></script><script src="planner-core.js?v=2"></script><script>
+.pubPanel{margin:8px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#70525f}
+.pubPanel span{margin-right:auto}.pubPanel button{border:0;border-radius:12px;padding:8px;background:#fff1f6;color:#923457}
+.pubPanel form{width:100%}.pubPanel input{width:68%;font-size:16px;padding:8px;border:1px solid #ffc9de;border-radius:10px}
+.line.pubLate{background:#ffedef}.line.pubLate .txt,.line.pubLate .note,.line.pubLate .tm{color:#ae152a}
+.line.pubLate .dot{border-color:#c4213c;color:#c4213c}.line .pubNote{display:block;font-size:11px;line-height:1.35;text-decoration:none}
+</style></head><body><header><div class="hrow"><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 6.5 1.5 1.5 3-3"/><path d="m3.5 13.5 1.5 1.5 3-3"/><circle cx="5.5" cy="19.5" r="1.5"/><path d="M11 6.5h10M11 13.5h10M11 19.5h10"/></svg><h1>Планировщик</h1><span class="hcount" id="hcount"></span><button class="hplus" id="add-today" aria-label="Добавить дело">+</button></div><button id="siri-import" class="siri">↻ Подтянуть из Напоминаний</button><button id="mode-toggle" class="siri" style="margin-left:16px"></button></header><div class="weeknav" id="weeknav"><button id="wk-prev" aria-label="Прошлая неделя">‹</button><button id="wk-title"></button><button id="wk-next" aria-label="Следующая неделя">›</button></div><div class="diary" id="diary"></div><div class="hint-line">Кружок — отметить · название ежедневной задачи — история · свайп — изменить или удалить · <span style="color:#e5484d">✕</span> не сделано в срок</div><div id="dialog-root"></div><dialog class="month-dialog" id="month-history" aria-labelledby="month-task"></dialog><script src="december-plan.js"></script><script src="publication-check.js?v=1"></script><script src="planner-core.js?v=pub1"></script><script>
 "use strict";
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
 const KEY=PlannerCore.KEY, $=id=>document.getElementById(id),dateKey=PlannerCore.key;
@@ -253,12 +258,12 @@ function taskRow(i){
  const dot='<span class="dot" aria-hidden="true">'+taskMark[i.state]+'</span>';
  const content=(i.time?'<span class="tm">'+esc(i.time)+'</span>':'')+
   (i.state==="overdue"?'<span class="late">!</span>':'')+esc(i.title)+
-  (i.note?'<span class="note"> '+esc(i.note)+'</span>':'');
+  (i.note?'<span class="note pubNote"> '+esc(i.note)+'</span>':'');
  const mark=i.recurring&&i.tappable?'<button type="button" class="task-status" aria-pressed="'+(i.state==="done")+'" aria-label="'+label+'">'+dot+'</button>':dot;
  const title=i.recurring?'<button type="button" class="txt task-history" aria-label="История: '+esc(i.title)+'">'+content+'</button>':'<span class="txt">'+content+'</span>';
  const role=!i.recurring&&i.tappable?' role="button" tabindex="0" aria-label="'+label+'"':'';
  return '<div class="swrap"><div class="sbg"><span class="sl">Изменить</span><span class="sr">Удалить</span></div>'+
-  '<div class="line '+i.state+(i.tappable?'':' frozen')+'"'+role+' data-day="'+i.day+'" data-id="'+esc(i.id)+'">'+mark+title+minutes+'</div></div>';
+  '<div class="line '+i.state+(i.pubLate?' pubLate':'')+(i.tappable?'':' frozen')+'"'+role+' data-day="'+i.day+'" data-id="'+esc(i.id)+'">'+mark+title+minutes+'</div></div>';
 }
 function showMonthHistory(id,date){
  const dialog=$("month-history");
@@ -486,6 +491,7 @@ if(deepDay&&days.some(d=>d.date===deepDay)){
  else setTimeout(()=>openDialog(deepDay,deepParams.get("voice")==="1"),120);
 }
 render();sync();
+PublicationCheck.setup();window.addEventListener("publicationchange",()=>{reloadDb();render();sync()});
 const refresh=()=>{reloadDb();if(PlannerCore.migrate(db))PlannerCore.save(db);render();sync()};
 window.addEventListener("focus",()=>{refresh();autoReminders()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();autoReminders()}});
