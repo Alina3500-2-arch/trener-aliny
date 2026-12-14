@@ -57,6 +57,7 @@ window.PlannerCore = (function () {
     if (day <= rule.from) delete rules[id];
     else rule.until = day;
     var newId = startSeries(db, day, task, weekdays, done);
+    if(rule.minutes) rules[newId].minutes=rule.minutes;
     rules[newId].historyId = rule.historyId || rule.id;
     rules[newId].skipped = skipped;
     rules[newId].until = until;
