@@ -126,7 +126,7 @@ html,body{background:linear-gradient(#fff,#fff6f9) fixed}
 .btn{border-radius:14px}
 .field{border-radius:12px;background:#f7f2f4;border-color:transparent}
 </style>
-<script src="december-plan.js"></script><script src="publication-check.js?v=1"></script><script src="planner-core.js?v=pub1"></script>
+<script src="december-plan.js"></script><script src="publication-check.js?v=2"></script><script src="planner-core.js?v=pub2"></script>
 <div id="app"></div>
 <div id="tabbar"></div>
 <div id="modals"></div>
@@ -236,21 +236,23 @@ window.addEventListener('message',function(event){
   if(!frame||event.source!==frame.contentWindow)return;
   var msg=event.data;
   if(!msg||msg.type!=='dailyTasks'||!msg.payload)return;
-  try{
-    localStorage.setItem('alina-daily-tasks-widget-v1',JSON.stringify(msg.payload));
-    if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.tasks)
-      window.webkit.messageHandlers.tasks.postMessage(msg.payload);
-  }catch(e){console.log('tasks bridge skipped',e)}
+  // The frame can still hold a previous calendar snapshot.
+  syncSavedTasksToWidget(false);
 });
 
 /* Always refresh planner widget from saved tasks, even if the Tasks tab is closed. */
-function syncSavedTasksToWidget(){
+var lastWidgetJSON='', lastWidgetAt=0;
+function syncSavedTasksToWidget(force=true){
  try{
   if(!window.PlannerCore)return;
+  if(force===false && window.PublicationCheck?.pending())return;
   var db=PlannerCore.load();
   if(PlannerCore.migrate(db))PlannerCore.save(db);
   var payload=PlannerCore.payload(db,todayStr());
-  localStorage.setItem('alina-daily-tasks-widget-v1',JSON.stringify(payload));
+  var json=JSON.stringify(payload);
+  if(force===false && json===lastWidgetJSON && Date.now()-lastWidgetAt<30000)return;
+  lastWidgetJSON=json;lastWidgetAt=Date.now();
+  localStorage.setItem('alina-daily-tasks-widget-v1',json);
   if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.tasks)
    window.webkit.messageHandlers.tasks.postMessage(payload);
  }catch(e){console.log('Planner widget refresh skipped',e)}
@@ -259,9 +261,12 @@ window.addEventListener('message',function(event){
   var frame=document.getElementById('notes-frame');
   if(event.origin===location.origin&&frame&&event.source===frame.contentWindow&&event.data?.type==='alina-notes-updated')syncSavedTasksToWidget();
 });
-window.addEventListener('publicationchange',syncSavedTasksToWidget);window.addEventListener('pageshow',syncSavedTasksToWidget);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)syncSavedTasksToWidget()});
-setTimeout(syncSavedTasksToWidget,600);
+function refreshWidgetSnapshot(){syncSavedTasksToWidget(false)}
+window.addEventListener('publicationchange',refreshWidgetSnapshot);
+window.addEventListener('pageshow',refreshWidgetSnapshot);
+document.addEventListener('visibilitychange',refreshWidgetSnapshot);
+window.addEventListener('pagehide',refreshWidgetSnapshot);
+setTimeout(refreshWidgetSnapshot,600);
 
 /* ===== UTILS ===== */
 function todayStr(d){ d=d||new Date(); var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0'); return y+'-'+m+'-'+day; }
@@ -755,7 +760,7 @@ function render(){
         if(currentQuery.get("voice")==="1")tasksQuery.set("voice","1");
         if(currentQuery.get("view")==="day")tasksQuery.set("view","day");
       }
-      html='<iframe title="Мои дела на день" src="tasks.html?pub1&'+tasksQuery.toString().replace(/&/g,"&amp;")+'" id="tasks-frame" loading="eager"></iframe>';
+      html='<iframe title="Мои дела на день" src="tasks.html?pub2&'+tasksQuery.toString().replace(/&/g,"&amp;")+'" id="tasks-frame" loading="eager"></iframe>';
     }
     else if(ui.tab==='notes') html='<iframe title="Заметки" src="notes.html" id="notes-frame" loading="eager"></iframe>';
     else if(ui.tab==='result') html='<iframe title="Режим результата" src="result.html" id="result-frame" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;display:block;background:#ffffff"></iframe>';

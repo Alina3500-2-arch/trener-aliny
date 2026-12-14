@@ -226,7 +226,9 @@ window.PlannerCore = (function () {
           date: d.date, label: d.label,
           tasks: d.items.map(function (i) {
             var o = { id: i.id, title: i.title, done: i.state === 'done', overdue: i.state === 'overdue', state: i.state, day: i.day, tappable: i.tappable, recurring: !!i.recurring };
-            if (i.time) o.time = i.time;
+            // Keep scheduled times in the diary. Finished publications need no time reminder.
+            var rule=series(db)[i.id];
+            if (i.time && !(o.done && (rule?.historyId||i.id).startsWith('repeat:publish-'))) o.time = i.time;
             if (i.note) o.note = i.note;
             if (i.schedule) o.schedule = i.schedule;
             return o;

@@ -49,11 +49,14 @@ window.PublicationCheck=(()=>{
  }
  window.addEventListener('storage',e=>{if(e.key===cache){report=read();error='';notify()}});
  if(window===window.top){
-  window.addEventListener('pageshow',()=>refresh());
-  document.addEventListener('visibilitychange',()=>refresh());
+  const wake=()=>{if(!document.hidden){report=read();refresh()}};
+  window.addEventListener('pageshow',wake);
+  window.addEventListener('focus',wake);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wake,{once:true});
+  document.addEventListener('visibilitychange',wake);
   setInterval(()=>refresh(),60000);
  }else{
   setInterval(()=>{if(!document.hidden&&(!report||Date.now()-report.at>100000))refresh()},90000)
  }
- return {summary,setup};
+ return {summary,setup,pending:()=>busy};
 })();
