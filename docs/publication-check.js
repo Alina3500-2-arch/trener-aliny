@@ -7,7 +7,9 @@ window.PublicationCheck=(()=>{
   const prefix='repeat:publish-',id=rule.historyId||rule.id;
   if(!id.startsWith(prefix)||!report||!localStorage.getItem(key))return null;
   const row=report.days[date]?.[id.slice(prefix.length)];
-  const time=row?.time||rule.time;
+  const time=id==='repeat:publish-dashu'&&date>='2026-12-14'
+   ? (rule.id===id&&(!rule.time||rule.time==='13:00')?'16:00':rule.time)
+   : row?.time||rule.time;
   if(row?.ok>0&&row.ok===row.total)return {done:true,note:'Подтверждено '+row.ok+'/'+row.total,time};
   if(error||Date.now()-report.at>180000)return {manual:!row,note:'Нет свежих данных',time};
   if(!row)return {manual:true,note:'Нет карточки',time,alert:!!time&&date+' '+time<report.now&&date===report.now.slice(0,10)};

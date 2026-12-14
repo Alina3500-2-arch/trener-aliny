@@ -36,11 +36,23 @@ window.PlannerCore = (function () {
   function taskDates(db) { return Object.keys(db).filter(function (day) { return Array.isArray(db[day]); }); }
   function series(db) { return db[SERIES] || {}; }
 
+  var dashId='repeat:publish-dashu';
+  function personalTime(rule,day){
+    if(rule.id===dashId && day>='2026-12-14' && (!rule.time||rule.time==='13:00'))return '16:00';
+    return rule.time;
+  }
+  function sameDashPost(t){
+    var name=String(t.title||'').trim();
+    return /(?:^|[^а-яa-z])(?:dashu|даш[уаиы])(?=$|[^а-яa-z])/i.test(name)
+      && !/монтаж|смонт|снять|съ[её]м|облож|подготов|соглас|оплат|сторис|сценар/i.test(name)
+      && (/рил[сз]|reel|вылож|выклад|публи|постинг/i.test(name)||/^(dashu|дашу)$/i.test(name));
+  }
+
   function occurrence(rule, day) {
     if (!rule || day < rule.from || (rule.until && day >= rule.until) || rule.skipped?.[day]) return null;
     if (!rule.weekdays.includes(parse(day).getDay())) return null;
     var pub=window.PublicationCheck?.summary(rule,day);
-    return { id: rule.id, title: rule.title, time: pub?.time||rule.time, link: rule.link, done: pub&&!pub.manual?!!pub.done:!!rule.done?.[day], recurring: true, pub:pub };
+    return { id: rule.id, title: rule.title, time: (rule.historyId||rule.id)===dashId?personalTime(rule,day):pub?.time||rule.time, link: rule.link, done: pub&&!pub.manual?!!pub.done:!!rule.done?.[day], recurring: true, pub:pub };
   }
 
   function startSeries(db, day, task, weekdays, done) {
@@ -177,6 +189,27 @@ window.PlannerCore = (function () {
         all.forEach(function (x) {
           if (x.day < D.date && x.t.done && x.t.doneDate === D.date) items.push(item(x.day, x.t, 'done', 'с ' + short(x.day), false));
         });
+      }
+      // Merge the imported slot into the user's own task without deleting history.
+      var slot=repeated.find(t=>t.id===dashId&&t.time==='16:00');
+      if(slot){
+        var matches=repeated.concat(items).filter(t=>t!==slot&&t.day===D.date&&sameDashPost(t));
+        var own=matches.find(t=>t.time==='16:00');
+        if(own){
+          if(slot.state==='done'||own.state==='done'){
+            own.state='done';own.pubLate=false;
+            if(slot.state==='done'){own.note=slot.note;own.tappable=false}
+          }else if(slot.note){
+            own.note=slot.note;own.pubLate=slot.pubLate;own.state=slot.state;
+          }
+          repeated=repeated.filter(t=>t!==slot);
+        }
+        var keep=own||slot;
+        for(var dup of matches.filter(t=>t.time==='13:00'&&(!own||t.title===own.title||t.title===slot.title))){
+          if(dup.state==='done'&&keep.state!=='done'){keep.state='done';keep.note='';keep.pubLate=false}
+          repeated=repeated.filter(t=>t!==dup);
+          items=items.filter(t=>t!==dup);
+        }
       }
       return { date: D.date, label: D.name, num: D.num, isToday: D.date === today, items: byTime(repeated).concat(byTime(items)) };
     });
