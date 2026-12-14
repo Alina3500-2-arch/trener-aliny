@@ -174,7 +174,7 @@ body{font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-ser
 .pubPanel form{width:100%}.pubPanel input{width:68%;font-size:16px;padding:8px;border:1px solid #ffc9de;border-radius:10px}
 .line.pubLate{background:#ffedef}.line.pubLate .txt,.line.pubLate .note,.line.pubLate .tm{color:#ae152a}
 .line.pubLate .dot{border-color:#c4213c;color:#c4213c}.line .pubNote{display:block;font-size:11px;line-height:1.35;text-decoration:none}
-</style></head><body><header><div class="hrow"><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 6.5 1.5 1.5 3-3"/><path d="m3.5 13.5 1.5 1.5 3-3"/><circle cx="5.5" cy="19.5" r="1.5"/><path d="M11 6.5h10M11 13.5h10M11 19.5h10"/></svg><h1>Планировщик</h1><span class="hcount" id="hcount"></span><button class="hplus" id="add-today" aria-label="Добавить дело">+</button></div><button id="siri-import" class="siri">↻ Подтянуть из Напоминаний</button><button id="mode-toggle" class="siri" style="margin-left:16px"></button></header><div class="weeknav" id="weeknav"><button id="wk-prev" aria-label="Прошлая неделя">‹</button><button id="wk-title"></button><button id="wk-next" aria-label="Следующая неделя">›</button></div><div class="diary" id="diary"></div><div class="hint-line">Кружок — отметить · название ежедневной задачи — история · свайп — изменить или удалить · <span style="color:#e5484d">✕</span> не сделано в срок</div><div id="dialog-root"></div><dialog class="month-dialog" id="month-history" aria-labelledby="month-task"></dialog><script src="december-plan.js"></script><script src="publication-check.js?v=2"></script><script src="planner-core.js?v=pub2"></script><script>
+</style></head><body><header><div class="hrow"><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 6.5 1.5 1.5 3-3"/><path d="m3.5 13.5 1.5 1.5 3-3"/><circle cx="5.5" cy="19.5" r="1.5"/><path d="M11 6.5h10M11 13.5h10M11 19.5h10"/></svg><h1>Планировщик</h1><span class="hcount" id="hcount"></span><button class="hplus" id="add-today" aria-label="Добавить дело">+</button></div><button id="siri-import" class="siri">↻ Подтянуть из Напоминаний</button><button id="mode-toggle" class="siri" style="margin-left:16px"></button></header><div class="weeknav" id="weeknav"><button id="wk-prev" aria-label="Прошлая неделя">‹</button><button id="wk-title"></button><button id="wk-next" aria-label="Следующая неделя">›</button></div><div class="diary" id="diary"></div><div class="hint-line">Кружок — отметить · название ежедневной задачи — история · свайп — изменить или удалить · <span style="color:#e5484d">✕</span> не сделано в срок</div><div id="dialog-root"></div><dialog class="month-dialog" id="month-history" aria-labelledby="month-task"></dialog><script src="december-plan.js"></script><script src="publication-check.js?v=3"></script><script src="planner-core.js?v=pub2"></script><script>
 "use strict";
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
 const KEY=PlannerCore.KEY, $=id=>document.getElementById(id),dateKey=PlannerCore.key;
@@ -189,10 +189,23 @@ function shiftWeek(n){const idx=Math.max(0,days.findIndex(d=>d.date===sel));week
 let selected=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 if(PlannerCore.migrate(db))localStorage.setItem(KEY,JSON.stringify(db));
-function sync(){
+function sync(force=false){
  const payload=PlannerCore.payload(db);
+ if(window.parent!==window&&typeof window.parent.sendPlannerSnapshot==='function'){
+  return window.parent.sendPlannerSnapshot(payload,force);
+ }
+ const channel=window.webkit?.messageHandlers?.tasks;
+ if(channel){channel.postMessage(payload);return true}
  if(window.parent!==window)window.parent.postMessage({type:"dailyTasks",payload},location.origin);
- else window.webkit?.messageHandlers?.tasks?.postMessage(payload);
+ return false;
+}
+function resendPlanner(){
+ const status=document.getElementById('widgetStatus');
+ try{
+  reloadDb();PublicationCheck.readLatest();
+  const ok=sync(true);
+  status.textContent=ok?'Данные отправлены в iOS · '+new Date().toLocaleTimeString('ru-RU'):'Открой «Дела» в приложении «Тренер Алины»';
+ }catch{status.textContent='Не удалось передать данные в iOS'}
 }
 function persist(){PlannerCore.save(db);sync()}
 let mode="day",sel=null;try{mode=localStorage.getItem("alina-tasks-mode")==="week"?"week":"day"}catch(e){}
@@ -491,7 +504,10 @@ if(deepDay&&days.some(d=>d.date===deepDay)){
  else setTimeout(()=>openDialog(deepDay,deepParams.get("voice")==="1"),120);
 }
 render();sync();
-PublicationCheck.setup();window.addEventListener("publicationchange",()=>{reloadDb();render();sync()});
+PublicationCheck.setup();
+document.querySelector('.pubPanel').insertAdjacentHTML('beforeend','<button type="button" id="widgetSend">В виджет</button><small id="widgetStatus" role="status"></small>');
+document.getElementById('widgetSend').onclick=resendPlanner;
+window.addEventListener("publicationchange",()=>{reloadDb();render();sync()});
 const refresh=()=>{reloadDb();if(PlannerCore.migrate(db))PlannerCore.save(db);render();sync()};
 window.addEventListener("focus",()=>{refresh();autoReminders()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();autoReminders()}});

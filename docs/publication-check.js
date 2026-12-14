@@ -58,5 +58,5 @@ window.PublicationCheck=(()=>{
  }else{
   setInterval(()=>{if(!document.hidden&&(!report||Date.now()-report.at>100000))refresh()},90000)
  }
- return {summary,setup,pending:()=>busy};
+ return {summary,setup,pending:()=>busy,readLatest:()=>{report=read()}};
 })();
