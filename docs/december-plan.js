@@ -53,7 +53,7 @@ window.DecemberPlan = (function(){
  days._dec26=true;localStorage.setItem(key,JSON.stringify(days));
  }
  }
- const finished=[];
+ const finished=['sales-dec26-1-1'];
  function update(p){
  if(!p)return;
  p.applied ||= [];
