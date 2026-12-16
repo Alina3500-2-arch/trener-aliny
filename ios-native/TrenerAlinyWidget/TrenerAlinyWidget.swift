@@ -951,14 +951,25 @@ private struct DailyTasksProvider: TimelineProvider {
     private func finish(_ now: Date, _ report: Report?, _ completion: @escaping (Timeline<DailyTasksEntry>) -> Void) {
         var payload = DailyTaskPayload.load()
         if let report = report, var latest = payload {
+            let today = PlannerWidgetDate.key(now)
+            let names = ["albina":"Альбина · Публикации", "dashu":"DASHU · Публикации",
+                         "reel":"Q клиника · Рилс", "story":"Q клиника · Сторис",
+                         "slots":"Q клиника · Окошки", "slotsAM":"Q клиника · Окошки утром"]
+            for date in report.days.keys.sorted() where date >= today && !latest.days.contains(where: { $0.date == date }) {
+                latest.days.append(DailyTaskDay(date: date, label: "", tasks: []))
+            }
             for i in latest.days.indices {
                 let date = latest.days[i].date
                 let rows = report.days[date] ?? [:]
-                let aid = "repeat:publish-albina"
                 var tasks = latest.days[i].tasks
-                if rows["albina"] == nil { tasks.removeAll { $0.id == aid } }
-                else if !tasks.contains(where: { $0.id == aid }) {
-                    tasks.append(DailyTaskItem(id: aid, title: "Альбина · Публикации", done: false, overdue: false, time: nil, day: date, tappable: true, recurring: true, publicationCode: "albina"))
+                if rows["albina"] == nil { tasks.removeAll { $0.id == "repeat:publish-albina" } }
+                for code in rows.keys.sorted() {
+                    let id = "repeat:publish-" + code
+                    guard let title = names[code], !tasks.contains(where: { $0.publicationCode == code || $0.id == id }) else { continue }
+                    let task = DailyTaskItem(id: id, title: title, done: false, overdue: false,
+                        time: code == "dashu" ? "16:00" : rows[code]?.time, day: date,
+                        tappable: true, recurring: true, publicationCode: code)
+                    tasks.append(task)
                 }
                 for j in tasks.indices {
                     guard let code = tasks[j].publicationCode, let row = rows[code] else { continue }
