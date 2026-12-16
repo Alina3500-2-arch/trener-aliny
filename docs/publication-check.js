@@ -41,7 +41,7 @@ window.PublicationCheck=(()=>{
   const [action,off]=panel.querySelectorAll('button'),form=panel.querySelector('form'),input=panel.querySelector('input');
   function paint(){
    const on=!!localStorage.getItem(key);
-   panel.querySelector('span').textContent=error||(on&&report?'Сверено '+report.now.slice(8,10)+'.'+report.now.slice(5,7)+' в '+report.now.slice(-5):'Календари клиентов');
+   panel.querySelector('span').textContent=error||(on&&report?'Альбина · Q · DASHU · '+report.now.slice(8,10)+'.'+report.now.slice(5,7)+' в '+report.now.slice(-5):'Календари клиентов');
    action.textContent=on?'Обновить':'Подключить';off.hidden=!on;
   }
   action.onclick=()=>{if(localStorage.getItem(key))refresh();else{form.hidden=false;input.focus()}};
@@ -60,5 +60,5 @@ window.PublicationCheck=(()=>{
  }else{
   setInterval(()=>{if(!document.hidden&&(!report||Date.now()-report.at>100000))refresh()},90000)
  }
- return {summary,setup,pending:()=>busy,readLatest:()=>{report=read()}};
+ return {has:(date,code)=>!!localStorage.getItem(key)&&!!report?.days?.[date]?.[code],summary,setup,pending:()=>busy,readLatest:()=>{report=read()}};
 })();

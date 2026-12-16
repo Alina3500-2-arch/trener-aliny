@@ -49,10 +49,13 @@ window.PlannerCore = (function () {
   }
 
   function occurrence(rule, day) {
+    var code=(rule?.historyId||rule?.id||'').split('repeat:publish-')[1];
+    var planned=code&&window.PublicationCheck?.has?.(day,code);
+    if(code==='albina'&&!planned)return null;
     if (!rule || day < rule.from || (rule.until && day >= rule.until) || rule.skipped?.[day]) return null;
-    if (!rule.weekdays.includes(parse(day).getDay())) return null;
+    if (!planned && !rule.weekdays.includes(parse(day).getDay())) return null;
     var pub=window.PublicationCheck?.summary(rule,day);
-    return { id: rule.id, title: rule.title, time: (rule.historyId||rule.id)===dashId?personalTime(rule,day):pub?.time||rule.time, link: rule.link, done: pub&&!pub.manual?!!pub.done:!!rule.done?.[day], recurring: true, pub:pub };
+    return { id: rule.id, title: rule.title, time: (rule.historyId||rule.id)===dashId?personalTime(rule,day):pub?.time||rule.time, link: rule.link, done: !!pub?.done||!!rule.done?.[day], recurring: true, pub:pub };
   }
 
   function startSeries(db, day, task, weekdays, done) {
@@ -116,6 +119,11 @@ window.PlannerCore = (function () {
   // Folds the old «carry-…» copies back into their originals (one-time cleanup).
   function migrate(db) {
     var changed = false, copies = [];
+    var aid='repeat:publish-albina';
+    if(!series(db)[aid]){
+      (db[SERIES] ||= {})[aid]={id:aid,title:'Альбина · Публикации',time:'',from:'2026-12-16',weekdays:[0,1,2,3,4,5,6],done:{},link:''};
+      changed=true;
+    }
     taskDates(db).forEach(function (day) {
       (db[day] || []).forEach(function (t) { if (t && (t.origin || /^carry-/.test(String(t.id)))) copies.push({ day: day, t: t }); });
     });
@@ -166,7 +174,7 @@ window.PlannerCore = (function () {
         var state = t.done ? 'done' : t.pub?.alert ? 'overdue' : D.date < today && !t.pub ? 'missed' : 'open';
         var schedule = rule.weekdays.length === 7 ? 'Каждый день' :
           NAMES.filter(function (_, i) { return rule.weekdays.includes((i + 1) % 7); }).join(' · ');
-        return { ...item(D.date, t, state, t.done&&t.pub?.manual?'Вручную':t.pub?.note||'', D.date >= today&&(!t.pub||t.pub.manual)), pubLate:!!t.pub?.alert&&!t.done, recurring: true, schedule: schedule };
+        return { ...item(D.date, t, state, t.done&&t.pub&&!t.pub.done?'Вручную · '+t.pub.note:t.pub?.note||'', D.date >= today&&!t.pub?.done), pubLate:!!t.pub?.alert&&!t.done, recurring: true, schedule: schedule };
       }).filter(Boolean);
       var items = [];
       (db[D.date] || []).forEach(function (t) {
@@ -196,9 +204,10 @@ window.PlannerCore = (function () {
         var matches=repeated.concat(items).filter(t=>t!==slot&&t.day===D.date&&sameDashPost(t));
         var own=matches.find(t=>t.time==='16:00');
         if(own){
+          own.publicationCode="dashu";
           if(slot.state==='done'||own.state==='done'){
             own.state='done';own.pubLate=false;
-            if(slot.state==='done'){own.note=slot.note;own.tappable=false}
+            if(slot.state==='done'){own.note=slot.note;own.tappable=slot.tappable}
           }else if(slot.note){
             own.note=slot.note;own.pubLate=slot.pubLate;own.state=slot.state;
           }
@@ -261,7 +270,9 @@ window.PlannerCore = (function () {
             var o = { id: i.id, title: i.title, done: i.state === 'done', overdue: i.state === 'overdue', state: i.state, day: i.day, tappable: i.tappable, recurring: !!i.recurring };
             // Keep scheduled times in the diary. Finished publications need no time reminder.
             var rule=series(db)[i.id];
-            if (i.time && !(o.done && (rule?.historyId||i.id).startsWith('repeat:publish-'))) o.time = i.time;
+            o.publicationCode=i.publicationCode||(rule?.historyId||i.id).split('repeat:publish-')[1];
+            if(o.publicationCode)o.manualDone=!!rule?.done?.[i.day]||(!rule&&!!find(db,i.day,i.id)?.done);
+            if (i.time && !(o.done && o.publicationCode)) o.time = i.time;
             if (i.note) o.note = i.note;
             if (i.schedule) o.schedule = i.schedule;
             return o;
