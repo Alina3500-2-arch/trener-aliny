@@ -215,7 +215,12 @@ extension WebViewController: WKScriptMessageHandler {
             return
         }
         if message.name == "tasks" {
-            updateTasks(payload)
+            var clean = payload
+            if let token = clean.removeValue(forKey: "calendarRead") as? String,
+               message.frameInfo.securityOrigin.host.lowercased() == "alina3500-2-arch.github.io" {
+                SharedStore.defaults?.set(token, forKey: "calendarRead")
+            }
+            updateTasks(clean)
             return
         }
 

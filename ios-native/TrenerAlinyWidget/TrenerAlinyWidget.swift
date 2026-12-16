@@ -866,7 +866,7 @@ private struct DailyTaskItem: Codable, Identifiable {
     let title: String
     var done: Bool
     var overdue: Bool?
-    let time: String?
+    var time: String?
     var moved: Bool? = nil
     // From docs/planner-core.js: open | done | overdue | missed, plus the task's own day.
     var state: String? = nil
@@ -875,6 +875,8 @@ private struct DailyTaskItem: Codable, Identifiable {
     var tappable: Bool? = nil
     var recurring: Bool? = nil
     var schedule: String? = nil
+    var publicationCode: String? = nil
+    var manualDone: Bool? = nil
 }
 private struct DailyTaskDay: Codable, Identifiable {
     let date: String
@@ -929,7 +931,55 @@ private struct DailyTasksProvider: TimelineProvider {
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<DailyTasksEntry>) -> Void) {
         let now = Date()
-        let payload = DailyTaskPayload.load()
+        guard let token = SharedStore.defaults?.string(forKey: "calendarRead"), !token.isEmpty,
+              let url = URL(string: "https://mamaboss-smm.ru/publication-check.php") else {
+            finish(now, nil, completion)
+            return
+        }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+        request.httpMethod = "POST"
+        request.httpBody = Data(token.utf8)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            let report = (response as? HTTPURLResponse)?.statusCode == 200 &&
+                SharedStore.defaults?.string(forKey: "calendarRead") == token
+                ? data.flatMap { try? JSONDecoder().decode(Report.self, from: $0) } : nil
+            self.finish(Date(), report, completion)
+        }.resume()
+    }
+    private struct Row: Decodable { let ok, total: Int; let time: String; let failed: Bool }
+    private struct Report: Decodable { let days: [String: [String: Row]]; let now: String }
+    private func finish(_ now: Date, _ report: Report?, _ completion: @escaping (Timeline<DailyTasksEntry>) -> Void) {
+        var payload = DailyTaskPayload.load()
+        if let report = report, var latest = payload {
+            for i in latest.days.indices {
+                let date = latest.days[i].date
+                let rows = report.days[date] ?? [:]
+                let aid = "repeat:publish-albina"
+                var tasks = latest.days[i].tasks
+                if rows["albina"] == nil { tasks.removeAll { $0.id == aid } }
+                else if !tasks.contains(where: { $0.id == aid }) {
+                    tasks.append(DailyTaskItem(id: aid, title: "Альбина · Публикации", done: false, overdue: false, time: nil, day: date, tappable: true, recurring: true, publicationCode: "albina"))
+                }
+                for j in tasks.indices {
+                    guard let code = tasks[j].publicationCode, let row = rows[code] else { continue }
+                    let verified = row.total > 0 && row.ok == row.total
+                    let done = verified || tasks[j].manualDone == true
+                    let late = row.failed || (!row.time.isEmpty && date + " " + row.time < report.now)
+                    tasks[j].done = done
+                    tasks[j].state = done ? "done" : (late ? "overdue" : "open")
+                    tasks[j].overdue = !done && late
+                    tasks[j].tappable = !verified
+                    tasks[j].note = verified ? "Подтверждено" : (done ? "Вручную" : (late ? "Нет подтверждения" : "По плану"))
+                    if done { tasks[j].time = nil }
+                    else if code != "dashu" && !row.time.isEmpty { tasks[j].time = row.time }
+                }
+                latest.days[i].tasks = tasks
+            }
+            payload = latest
+            if let data = try? JSONEncoder().encode(latest), let json = String(data: data, encoding: .utf8) {
+                SharedStore.defaults?.set(json, forKey: "dailyTasksWidgetPayload")
+            }
+        }
         let calendar = Calendar.current
         let midnight = calendar.dateInterval(of: .day, for: now)?.end ?? now.addingTimeInterval(86400)
         let next = min(now.addingTimeInterval(1800), midnight)
@@ -1009,6 +1059,7 @@ struct ToggleDailyTaskIntent: AppIntent {
         for i in payload.days.indices {
             for j in payload.days[i].tasks.indices where matches(payload.days[i].tasks[j], tile: payload.days[i].date) {
                 payload.days[i].tasks[j].done = newValue
+                payload.days[i].tasks[j].manualDone = newValue
                 let fromPast = (payload.days[i].tasks[j].day ?? payload.days[i].date) < payload.days[i].date
                 payload.days[i].tasks[j].state = newValue ? "done" : (fromPast ? "overdue" : "open")
                 payload.days[i].tasks[j].overdue = !newValue && fromPast
