@@ -962,11 +962,33 @@ private struct DailyTasksProvider: TimelineProvider {
                 let date = latest.days[i].date
                 let rows = report.days[date] ?? [:]
                 var tasks = latest.days[i].tasks
-                tasks.removeAll { task in
-                    guard task.id.hasPrefix("repeat:publish-") else { return false }
-                    let code = task.publicationCode ?? String(task.id.dropFirst("repeat:publish-".count))
-                    return rows[code] == nil
+                var positions: [String: Int] = [:]
+                var unique: [DailyTaskItem] = []
+                for var task in tasks {
+                    let prefix = "repeat:publish-"
+                    let imported = task.id.hasPrefix(prefix)
+                    let legacy = task.title == names["albina"] && (task.day ?? date) == date
+                    let inferred = imported ? String(task.id.dropFirst(prefix.count)) : (legacy ? "albina" : nil)
+                    guard let code = task.publicationCode ?? inferred, names[code] != nil else {
+                        unique.append(task)
+                        continue
+                    }
+                    guard rows[code] != nil else {
+                        if !imported && task.recurring != true {
+                            task.publicationCode = nil
+                            unique.append(task)
+                        }
+                        continue
+                    }
+                    if let index = positions[code] {
+                        if task.manualDone == true { unique[index].manualDone = true }
+                        continue
+                    }
+                    task.publicationCode = code
+                    positions[code] = unique.count
+                    unique.append(task)
                 }
+                tasks = unique
                 for code in rows.keys.sorted() {
                     let id = "repeat:publish-" + code
                     guard let title = names[code], !tasks.contains(where: { $0.publicationCode == code || $0.id == id }) else { continue }
@@ -988,7 +1010,7 @@ private struct DailyTasksProvider: TimelineProvider {
                     if done { tasks[j].time = nil }
                     else { tasks[j].time = row.time.isEmpty ? nil : row.time }
                 }
-                latest.days[i].tasks = tasks
+                latest.days[i].tasks = tasks.filter { $0.publicationCode != nil } + tasks.filter { $0.publicationCode == nil }
             }
             payload = latest
             if let data = try? JSONEncoder().encode(latest), let json = String(data: data, encoding: .utf8) {
@@ -1270,10 +1292,11 @@ private struct DailyTasksWidgetView: View {
         let tasks = day?.tasks ?? []
         let done = tasks.filter(\.done).count
         // No pages: every task of the day is on screen, rows get shorter when the day is busy.
-        let fit = fitTasks(tasks, height: height)
+        let pending = tasks.filter { !$0.done }
+        let fit = fitTasks(pending, height: height)
         let rowHeight = fit.rowHeight
         let visibleTasks = fit.tasks
-        let hidden = tasks.count - visibleTasks.count
+        let hidden = pending.count - visibleTasks.count
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
@@ -1319,7 +1342,7 @@ private struct DailyTasksWidgetView: View {
                 .accessibilityLabel("Выполнено \(done) из \(tasks.count)")
 
                 if visibleTasks.isEmpty {
-                    Text("На этот день дел нет").font(.system(size: 13)).foregroundStyle(faded)
+                    Text(tasks.isEmpty ? "На этот день дел нет" : "Все дела выполнены").font(.system(size: 13)).foregroundStyle(faded)
                         .padding(.vertical, 8)
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
@@ -1437,6 +1460,7 @@ private struct DailyTasksWidgetView: View {
     }
 
     private func dayTile(_ day: DailyTaskDay) -> some View {
+        let pending = day.tasks.filter { !$0.done }
         let isToday = day.date == todayKey
         let isPast = day.date < todayKey
         let number = String(Int(day.date.suffix(2)) ?? 0)
@@ -1456,7 +1480,7 @@ private struct DailyTasksWidgetView: View {
                 }
             }
             .padding(.bottom, 4)
-            if day.tasks.isEmpty {
+            if pending.isEmpty {
                 Spacer(minLength: 0)
                 Text(isPast ? "—" : "пусто")
                     .font(.system(size: 10.5))
@@ -1464,7 +1488,7 @@ private struct DailyTasksWidgetView: View {
                     .frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
             } else {
-                ForEach(Array(day.tasks.prefix(limit))) { task in
+                ForEach(Array(pending.prefix(limit))) { task in
                     if task.tappable == false {
                         row(task)
                     } else {
@@ -1474,8 +1498,8 @@ private struct DailyTasksWidgetView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                if day.tasks.count > limit {
-                    Text("ещё \(day.tasks.count - limit)")
+                if pending.count > limit {
+                    Text("ещё \(pending.count - limit)")
                         .font(.system(size: 9.5))
                         .foregroundStyle(faded)
                         .padding(.leading, 17)

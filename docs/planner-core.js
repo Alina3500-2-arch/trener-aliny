@@ -115,6 +115,10 @@ window.PlannerCore = (function () {
   // Folds the old «carry-…» copies back into their originals (one-time cleanup).
   function migrate(db) {
     var changed = false, copies = [];
+    if(!Object.values(series(db)).some(r=>(r.historyId||r.id)===dashId)){
+      (db[SERIES] ||= {})[dashId]={id:dashId,title:'DASHU · 1 рилс',time:'',from:'2026-12-14',weekdays:[],minutes:10,done:{},link:''};
+      changed=true;
+    }
     var aid='repeat:publish-albina';
     if(!series(db)[aid]){
       (db[SERIES] ||= {})[aid]={id:aid,title:'Альбина · Публикации',time:'',from:'2026-12-16',weekdays:[0,1,2,3,4,5,6],done:{},link:''};
@@ -194,28 +198,26 @@ window.PlannerCore = (function () {
           if (x.day < D.date && x.t.done && x.t.doneDate === D.date) items.push(item(x.day, x.t, 'done', 'с ' + short(x.day), false));
         });
       }
-      // Merge the imported slot into the user's own task without deleting history.
-      var slot=repeated.find(t=>t.id===dashId);
-      if(slot){
-        var matches=repeated.concat(items).filter(t=>t!==slot&&t.day===D.date&&sameDashPost(t));
-        var own=matches.find(t=>t.time===slot.time);
-        if(own){
-          own.publicationCode="dashu";
-          if(slot.state==='done'||own.state==='done'){
-            own.state='done';own.pubLate=false;
-            if(slot.state==='done'){own.note=slot.note;own.tappable=slot.tappable}
-          }else if(slot.note){
-            own.note=slot.note;own.pubLate=slot.pubLate;own.state=slot.state;
-          }
-          repeated=repeated.filter(t=>t!==slot);
-        }
-        var keep=own||slot;
-        for(var dup of matches.filter(t=>t!==own&&t.time==='13:00'&&(!own||t.title===own.title||t.title===slot.title))){
-          if(dup.state==='done'&&keep.state!=='done'){keep.state='done';keep.note='';keep.pubLate=false}
-          repeated=repeated.filter(t=>t!==dup);
-          items=items.filter(t=>t!==dup);
-        }
+      // Merge only same-day calendar aliases in the view. Keep the saved records intact.
+      const codes=new Map();
+      for(const t of repeated){
+        const code=(series(db)[t.id]?.historyId||t.id).split('repeat:publish-')[1];
+        if(code && !codes.has(code))codes.set(code,t);
       }
+      function keep(t){
+        if(t.day!==D.date)return true;
+        const code=(series(db)[t.id]?.historyId||t.id).split('repeat:publish-')[1]
+          || (/^альбина\s*[·:]?\s*публикаци[ия]$/i.test(t.title.trim())?'albina':
+              sameDashPost(t)&&(t.time===codes.get('dashu')?.time||t.title===codes.get('dashu')?.title)?'dashu':'');
+        const slot=codes.get(code);
+        if(!slot||slot===t)return true;
+        if(t.state==='done'&&slot.state!=='done'){
+          slot.state='done';slot.note='Вручную';slot.pubLate=false;slot.manualDone=true;
+        }
+        return false;
+      }
+      repeated=repeated.filter(keep);
+      items=items.filter(keep);
       return { date: D.date, label: D.name, num: D.num, isToday: D.date === today, items: byTime(repeated).concat(byTime(items)) };
     });
   }
@@ -267,7 +269,7 @@ window.PlannerCore = (function () {
             // Keep scheduled times in the diary. Finished publications need no time reminder.
             var rule=series(db)[i.id];
             o.publicationCode=i.publicationCode||(rule?.historyId||i.id).split('repeat:publish-')[1];
-            if(o.publicationCode)o.manualDone=!!rule?.done?.[i.day]||(!rule&&!!find(db,i.day,i.id)?.done);
+            if(o.publicationCode)o.manualDone=!!i.manualDone||!!rule?.done?.[i.day]||(!rule&&!!find(db,i.day,i.id)?.done);
             if (i.time && !(o.done && o.publicationCode)) o.time = i.time;
             if (i.note) o.note = i.note;
             if (i.schedule) o.schedule = i.schedule;
