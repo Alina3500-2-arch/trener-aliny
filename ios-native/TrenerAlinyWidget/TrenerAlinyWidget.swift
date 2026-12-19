@@ -1324,7 +1324,7 @@ private struct DailyTasksWidgetView: View {
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
                         if visibleTasks.contains(where: { $0.recurring == true }) {
-                            plannerSection("Ежедневные задачи", tasks: visibleTasks.filter { $0.recurring == true }, date: date, rowHeight: rowHeight)
+                            plannerSection("По расписанию", tasks: visibleTasks.filter { $0.recurring == true }, date: date, rowHeight: rowHeight)
                         }
                         if visibleTasks.contains(where: { $0.recurring != true }) {
                             plannerSection("Отдельные задачи", tasks: visibleTasks.filter { $0.recurring != true }, date: date, rowHeight: rowHeight)

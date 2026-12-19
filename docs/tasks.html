@@ -323,7 +323,7 @@ function renderDay(){
  const D=v.find(d=>d.date===sel),tasks=D.items,n=tasks.filter(i=>i.state==="done").length,total=tasks.length;
  const pct=total?Math.round(100*n/total):0;
  const when=sel===todayKey?"Сегодня":sel===shiftKey(todayKey,-1)?"Вчера":D.label;
- const rows=taskSection("Ежедневные задачи",D.items.filter(i=>i.recurring),"На этот день повторов нет")+
+ const rows=taskSection("По расписанию",D.items.filter(i=>i.recurring),"На этот день ничего не запланировано")+
   taskSection("Отдельные задачи",D.items.filter(i=>!i.recurring),"На этот день отдельных задач нет");
  const y=shiftKey(todayKey,-1),miss=sel===todayKey?missedHabits(y):[];
  const ycard=miss.length?'<div class="ycard"><div class="ytitle">Вчера, '+longDate(y)+', не отмечено. Если сделала — нажми, я поставлю галочку:</div>'+miss.map(h=>'<div class="yrow"><span>'+esc(h.icon)+' '+esc(h.title)+'</span><button class="yb" data-habit="'+esc(h.id)+'" data-hday="'+y+'">Сделала ✓</button></div>').join("")+'</div>':"";
