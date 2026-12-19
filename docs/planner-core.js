@@ -37,10 +37,6 @@ window.PlannerCore = (function () {
   function series(db) { return db[SERIES] || {}; }
 
   var dashId='repeat:publish-dashu';
-  function personalTime(rule,day){
-    if(rule.id===dashId && day>='2026-12-14' && (!rule.time||rule.time==='13:00'))return '16:00';
-    return rule.time;
-  }
   function sameDashPost(t){
     var name=String(t.title||'').trim();
     return /(?:^|[^а-яa-z])(?:dashu|даш[уаиы])(?=$|[^а-яa-z])/i.test(name)
@@ -51,11 +47,11 @@ window.PlannerCore = (function () {
   function occurrence(rule, day) {
     var code=(rule?.historyId||rule?.id||'').split('repeat:publish-')[1];
     var planned=code&&window.PublicationCheck?.has?.(day,code);
-    if(code==='albina'&&!planned)return null;
+    if(code&&!planned)return null;
     if (!rule || day < rule.from || (rule.until && day >= rule.until) || rule.skipped?.[day]) return null;
     if (!planned && !rule.weekdays.includes(parse(day).getDay())) return null;
     var pub=window.PublicationCheck?.summary(rule,day);
-    return { id: rule.id, title: rule.title, time: (rule.historyId||rule.id)===dashId?personalTime(rule,day):pub?.time||rule.time, link: rule.link, done: !!pub?.done||!!rule.done?.[day], recurring: true, pub:pub };
+    return { id: rule.id, title: rule.title, time: code ? pub?.time||'' : rule.time, link: rule.link, done: !!pub?.done||!!rule.done?.[day], recurring: true, pub:pub };
   }
 
   function startSeries(db, day, task, weekdays, done) {
@@ -172,7 +168,7 @@ window.PlannerCore = (function () {
         var t = occurrence(rule, D.date);
         if (!t) return null;
         var state = t.done ? 'done' : t.pub?.alert ? 'overdue' : D.date < today && !t.pub ? 'missed' : 'open';
-        var schedule = rule.weekdays.length === 7 ? 'Каждый день' :
+        var schedule = t.pub ? 'По календарю' : rule.weekdays.length === 7 ? 'Каждый день' :
           NAMES.filter(function (_, i) { return rule.weekdays.includes((i + 1) % 7); }).join(' · ');
         return { ...item(D.date, t, state, t.done&&t.pub&&!t.pub.done?'Вручную · '+t.pub.note:t.pub?.note||'', D.date >= today&&!t.pub?.done), pubLate:!!t.pub?.alert&&!t.done, recurring: true, schedule: schedule };
       }).filter(Boolean);
@@ -199,10 +195,10 @@ window.PlannerCore = (function () {
         });
       }
       // Merge the imported slot into the user's own task without deleting history.
-      var slot=repeated.find(t=>t.id===dashId&&t.time==='16:00');
+      var slot=repeated.find(t=>t.id===dashId);
       if(slot){
         var matches=repeated.concat(items).filter(t=>t!==slot&&t.day===D.date&&sameDashPost(t));
-        var own=matches.find(t=>t.time==='16:00');
+        var own=matches.find(t=>t.time===slot.time);
         if(own){
           own.publicationCode="dashu";
           if(slot.state==='done'||own.state==='done'){
@@ -214,7 +210,7 @@ window.PlannerCore = (function () {
           repeated=repeated.filter(t=>t!==slot);
         }
         var keep=own||slot;
-        for(var dup of matches.filter(t=>t.time==='13:00'&&(!own||t.title===own.title||t.title===slot.title))){
+        for(var dup of matches.filter(t=>t!==own&&t.time==='13:00'&&(!own||t.title===own.title||t.title===slot.title))){
           if(dup.state==='done'&&keep.state!=='done'){keep.state='done';keep.note='';keep.pubLate=false}
           repeated=repeated.filter(t=>t!==dup);
           items=items.filter(t=>t!==dup);

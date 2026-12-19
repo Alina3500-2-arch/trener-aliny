@@ -962,12 +962,16 @@ private struct DailyTasksProvider: TimelineProvider {
                 let date = latest.days[i].date
                 let rows = report.days[date] ?? [:]
                 var tasks = latest.days[i].tasks
-                if rows["albina"] == nil { tasks.removeAll { $0.id == "repeat:publish-albina" } }
+                tasks.removeAll { task in
+                    guard task.id.hasPrefix("repeat:publish-") else { return false }
+                    let code = task.publicationCode ?? String(task.id.dropFirst("repeat:publish-".count))
+                    return rows[code] == nil
+                }
                 for code in rows.keys.sorted() {
                     let id = "repeat:publish-" + code
                     guard let title = names[code], !tasks.contains(where: { $0.publicationCode == code || $0.id == id }) else { continue }
                     let task = DailyTaskItem(id: id, title: title, done: false, overdue: false,
-                        time: code == "dashu" ? "16:00" : rows[code]?.time, day: date,
+                        time: rows[code]?.time, day: date,
                         tappable: true, recurring: true, publicationCode: code)
                     tasks.append(task)
                 }
@@ -982,7 +986,7 @@ private struct DailyTasksProvider: TimelineProvider {
                     tasks[j].tappable = !verified
                     tasks[j].note = verified ? "Подтверждено" : (done ? "Вручную" : (late ? "Нет подтверждения" : "По плану"))
                     if done { tasks[j].time = nil }
-                    else if code != "dashu" && !row.time.isEmpty { tasks[j].time = row.time }
+                    else { tasks[j].time = row.time.isEmpty ? nil : row.time }
                 }
                 latest.days[i].tasks = tasks
             }
