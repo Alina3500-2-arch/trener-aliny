@@ -53,7 +53,7 @@ window.DecemberPlan = (function(){
  days._dec26=true;localStorage.setItem(key,JSON.stringify(days));
  }
  }
- const finished=['sales-dec26-1-1','sales-dec26-1-0','sales-dec26-2-1','sales-dec26-3-1','sales-dec26-3-0','sales-dec26-4-1','sales-dec26-5-1','sales-dec26-6-1','sales-dec26-7-1','sales-dec26-8-1','sales-dec26-9-1'];
+ const finished=['sales-dec26-1-1','sales-dec26-1-0','sales-dec26-2-1','sales-dec26-3-1','sales-dec26-3-0','sales-dec26-4-1','sales-dec26-5-1','sales-dec26-6-1','sales-dec26-7-1','sales-dec26-8-1','sales-dec26-9-1','sales-dec26-9-0'];
  function update(p){
  if(!p)return;
  p.applied ||= [];
