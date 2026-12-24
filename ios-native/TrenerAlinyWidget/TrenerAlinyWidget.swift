@@ -973,6 +973,7 @@ private struct DailyTasksProvider: TimelineProvider {
                         of: #"(?i)^\s*альбин[ае]\s*[·:]?\s*(?:публикаци[ия]|(?:1\s*)?рилс\s*/\s*карусель)\s*$"#,
                         options: .regularExpression) != nil
                     if legacy && !imported && task.publicationCode == nil && rows["albina"] == nil {
+                        if task.recurring == true && date >= today && task.title.lowercased().contains("карусель") { continue }
                         unique.append(task)
                         continue
                     }
