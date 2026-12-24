@@ -1974,8 +1974,9 @@ private struct GoalsWidgetView: View {
                 Text(goal.total > 0 ? "\(goal.done)/\(goal.total)" : "0%")
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())
                     .foregroundStyle(ink)
-                    .minimumScaleFactor(0.7)
-                    .padding(6)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .frame(width: 40)
             }
             .frame(width: 50, height: 50)
             Text(goal.name)
