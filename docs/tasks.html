@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><title>Мои дела</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><title>Планер</title><style>
 :root{color-scheme:light;--bg:#ffffff;--ink:#1c1c1e;--muted:#8e8e93;--rose:#f05c94;--line:#ececf0;--tile:#f7f6f8;--ring:#c2c2cc}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden}
 
@@ -174,7 +174,7 @@ body{font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-ser
 .pubPanel form{width:100%}.pubPanel input{width:68%;font-size:16px;padding:8px;border:1px solid #ffc9de;border-radius:10px}
 .line.pubLate{background:#ffedef}.line.pubLate .txt,.line.pubLate .note,.line.pubLate .tm{color:#ae152a}
 .line.pubLate .dot{border-color:#c4213c;color:#c4213c}.line .pubNote{display:block;font-size:11px;line-height:1.35;text-decoration:none}
-</style></head><body><header><div class="hrow"><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 6.5 1.5 1.5 3-3"/><path d="m3.5 13.5 1.5 1.5 3-3"/><circle cx="5.5" cy="19.5" r="1.5"/><path d="M11 6.5h10M11 13.5h10M11 19.5h10"/></svg><h1>Планировщик</h1><span class="hcount" id="hcount"></span><button class="hplus" id="add-today" aria-label="Добавить дело">+</button></div><button id="siri-import" class="siri">↻ Подтянуть из Напоминаний</button><button id="mode-toggle" class="siri" style="margin-left:16px"></button></header><div class="weeknav" id="weeknav"><button id="wk-prev" aria-label="Прошлая неделя">‹</button><button id="wk-title"></button><button id="wk-next" aria-label="Следующая неделя">›</button></div><div class="diary" id="diary"></div><div class="hint-line">Кружок — отметить · название ежедневной задачи — история · свайп — изменить или удалить · <span style="color:#e5484d">✕</span> не сделано в срок</div><div id="dialog-root"></div><dialog class="month-dialog" id="month-history" aria-labelledby="month-task"></dialog><script src="december-plan.js"></script><script src="publication-check.js?v=7"></script><script src="planner-core.js?v=pub9"></script><script>
+</style><link rel="stylesheet" href="diary/style.css?v=1"><script src="diary/icons.js"></script><script src="diary/ui.js"></script></head><body class="diTasks"><header><div class="hrow"><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 6.5 1.5 1.5 3-3"/><path d="m3.5 13.5 1.5 1.5 3-3"/><circle cx="5.5" cy="19.5" r="1.5"/><path d="M11 6.5h10M11 13.5h10M11 19.5h10"/></svg><h1>Планировщик</h1><span class="hcount" id="hcount"></span><button class="hplus" id="add-today" aria-label="Добавить дело">+</button></div><button id="siri-import" class="siri">↻ Подтянуть из Напоминаний</button><button id="mode-toggle" class="siri" style="margin-left:16px"></button></header><div class="weeknav" id="weeknav"><button id="wk-prev" aria-label="Прошлая неделя">‹</button><button id="wk-title"></button><button id="wk-next" aria-label="Следующая неделя">›</button></div><div class="diary" id="diary"></div><div class="hint-line">Кружок — отметить · название ежедневной задачи — история · свайп — изменить или удалить · <span style="color:#e5484d">✕</span> не сделано в срок</div><div id="dialog-root"></div><dialog class="month-dialog" id="month-history" aria-labelledby="month-task"></dialog><script src="december-plan.js"></script><script src="publication-check.js?v=7"></script><script src="planner-core.js?v=pub9"></script><script>
 "use strict";
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
 const KEY=PlannerCore.KEY, $=id=>document.getElementById(id),dateKey=PlannerCore.key;
@@ -204,7 +204,7 @@ function resendPlanner(){
  try{
   reloadDb();PublicationCheck.readLatest();
   const ok=sync(true);
-  status.textContent=ok?'Данные отправлены в iOS · '+new Date().toLocaleTimeString('ru-RU'):'Открой «Дела» в приложении «Тренер Алины»';
+  status.textContent=ok?'Данные отправлены в iOS · '+new Date().toLocaleTimeString('ru-RU'):'Открой «Планер» в приложении «Тренер Алины»';
  }catch{status.textContent='Не удалось передать данные в iOS'}
 }
 function persist(){PlannerCore.save(db);sync()}
@@ -266,17 +266,18 @@ function budget(items){
 }
 function taskRow(i){
  const v=timing(i);
- const minutes=v.min?'<button class="worktime" type="button">План '+v.min+' м<br>Факт '+(v.actual??'＋')+'</button>':'';
+ const minutes=v.min?'<button class="worktime" aria-label="Записать время" type="button">'+(v.actual??v.min)+' м</button>':'';
  const label=esc(i.title+(i.state==="done"?" · выполнено":""));
  const dot='<span class="dot" aria-hidden="true">'+taskMark[i.state]+'</span>';
- const content=(i.time?'<span class="tm">'+esc(i.time)+'</span>':'')+
+ const slot='<span class="diSlot">'+(i.time?esc(i.time):diaryArt('flag',21))+'</span>';
+ const content=(mode!=='day'&&i.time?'<span class="tm">'+esc(i.time)+'</span>':'')+
   (i.state==="overdue"?'<span class="late">!</span>':'')+esc(i.title)+
   (i.note?'<span class="note pubNote"> '+esc(i.note)+'</span>':'');
  const mark=i.recurring&&i.tappable?'<button type="button" class="task-status" aria-pressed="'+(i.state==="done")+'" aria-label="'+label+'">'+dot+'</button>':dot;
  const title=i.recurring?'<button type="button" class="txt task-history" aria-label="История: '+esc(i.title)+'">'+content+'</button>':'<span class="txt">'+content+'</span>';
  const role=!i.recurring&&i.tappable?' role="button" tabindex="0" aria-label="'+label+'"':'';
  return '<div class="swrap"><div class="sbg"><span class="sl">Изменить</span><span class="sr">Удалить</span></div>'+
-  '<div class="line '+i.state+(i.pubLate?' pubLate':'')+(i.tappable?'':' frozen')+'"'+role+' data-day="'+i.day+'" data-id="'+esc(i.id)+'">'+mark+title+minutes+'</div></div>';
+  '<div class="line '+i.state+(i.pubLate?' pubLate':'')+(i.tappable?'':' frozen')+'"'+role+' data-day="'+i.day+'" data-id="'+esc(i.id)+'">'+(mode==='day'?slot:'')+mark+title+minutes+'</div></div>';
 }
 function showMonthHistory(id,date){
  const dialog=$("month-history");
@@ -310,7 +311,7 @@ function showMonthHistory(id,date){
  if($("month-task"))dialog.showModal();
 }
 function taskSection(title,items,empty){
- return '<section class="task-section"><h2>'+title+'</h2>'+
+ return '<section class="task-section"><h2>'+diaryArt(title.startsWith("По ")?'clock':title.startsWith("Выполнено")?'heart':'pen',21)+title+'</h2>'+
   (items.length?items.map(taskRow).join(""):'<p class="task-empty">'+empty+'</p>')+'</section>';
 }
 function renderDay(){
@@ -324,17 +325,30 @@ function renderDay(){
  const pct=total?Math.round(100*n/total):0;
  const when=sel===todayKey?"Сегодня":sel===shiftKey(todayKey,-1)?"Вчера":D.label;
  const rows=taskSection("По расписанию",D.items.filter(i=>i.state!=="done"&&i.recurring),"На этот день ничего не запланировано")+
-  taskSection("Отдельные задачи",D.items.filter(i=>i.state!=="done"&&!i.recurring),"На этот день отдельных задач нет");
+  taskSection("Отдельные задачи",D.items.filter(i=>i.state!=="done"&&!i.recurring),"На этот день отдельных задач нет")+
+ (n?taskSection('Выполнено · '+n,tasks.filter(i=>i.state==='done'),''):'');
  const y=shiftKey(todayKey,-1),miss=sel===todayKey?missedHabits(y):[];
  const ycard=miss.length?'<div class="ycard"><div class="ytitle">Вчера, '+longDate(y)+', не отмечено. Если сделала — нажми, я поставлю галочку:</div>'+miss.map(h=>'<div class="yrow"><span>'+esc(h.icon)+' '+esc(h.title)+'</span><button class="yb" data-habit="'+esc(h.id)+'" data-hday="'+y+'">Сделала ✓</button></div>').join("")+'</div>':"";
  root.className="diary dayview";
  root.innerHTML='<div class="cals">'+strip+'</div><div class="dcard">'+
-  '<div class="day-summary"><div><span class="dtitle">'+when+'</span><span class="dsub">'+longDate(sel)+'</span></div><output>'+n+' из '+total+'</output></div>'+budget(tasks)+
-  '<div class="bar" role="progressbar" aria-label="Выполнено '+n+' из '+total+'" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>'+rows+
+  '<div class="diSummary"><div class="diBetween"><div><strong>'+when+'</strong><small>Выполнено '+n+' из '+total+'</small></div>'+diaryArt('plane',108,57)+'</div>'+diaryBar(pct)+'</div>'+rows+
+  (budget(tasks)?'<details class="diTiming"><summary>Время на задачи</summary>'+budget(tasks)+'</details>':'')+
   (sel>=todayKey?'<div class="addrow"><button class="add-wide" data-add="'+sel+'">+ Добавить дело</button><button class="add-voice" data-voice="'+sel+'" aria-label="Надиктовать дело">'+MIC+'</button></div>':"")+'</div>'+ycard;
  root.querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>{sel=b.dataset.sel;render()});
  root.querySelectorAll("[data-habit]").forEach(b=>b.onclick=()=>{markHabit(b.dataset.hday,b.dataset.habit);render()});
  afterRender(root,{done:n,total});
+ const times=root.querySelectorAll('.worktime');
+ if(times.length){
+  const panel=root.querySelector('.diTiming');
+  if(panel)times.forEach(btn=>{
+   const task=btn.closest('.line'), action=document.createElement('button');
+   action.type='button'; action.className='diTimeAction';
+   action.textContent=task.querySelector('.txt').textContent+' · '+btn.textContent;
+   action.onclick=()=>recordTime(task);
+   panel.append(action);
+   btn.hidden=true;
+  });
+ }
 }
 function renderWeek(){const root=$("diary"),todayKey=dateKey(new Date()),v=PlannerCore.view(db,todayKey,days),c=PlannerCore.counts(v);
 root.className="diary";root.innerHTML=v.map(d=>{const live=d.items,pending=live.filter(i=>i.state!=='done'),dn=live.filter(i=>i.state==='done').length;const past=d.date<todayKey;
@@ -342,8 +356,21 @@ root.className="diary";root.innerHTML=v.map(d=>{const live=d.items,pending=live.
  (pending.length?'<div class="lines">'+pending.map(taskRow).join('')+'</div>':'')+
  (past?(d.items.length?'':'<div class="empty-past">—</div>'):(d.items.length?'<button class="add-mini" data-add="'+d.date+'" aria-label="Добавить дело">+</button>':'<button class="add-empty" data-add="'+d.date+'" aria-label="Добавить дело">+</button>'))+'</section>'}).join('');
 afterRender(root,c)}
-function afterRender(root,c){$("wk-title").textContent=weekTitle();
-$("mode-toggle").textContent=mode==="day"?"▦ Вся неделя":"▤ Один день";
+function afterRender(root,c){
+ document.querySelector('.hrow h1').innerHTML=diaryTitle('tasks','Планер',168);
+ $('add-today').innerHTML=diaryPlus();
+ $('wk-title').textContent=mode==='day'?longDate(sel):weekTitle();
+ if(!document.getElementById('diSettings')){
+
+  const details=document.createElement('details');details.id='diSettings';details.innerHTML='<summary>Календари и виджет</summary>';
+  root.after(details);
+  if(document.querySelector('.pubPanel'))details.append(document.querySelector('.pubPanel'));
+  $('siri-import').innerHTML=diaryArt('refresh',21)+' Из Напоминаний';
+  root.after($('siri-import'));
+  document.getElementById('weeknav').append($('mode-toggle'));
+ }
+
+$("mode-toggle").textContent=mode==="day"?"Вся неделя":"Один день";
 $("hcount").textContent=c.done+"/"+c.total;
 root.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openDialog(b.dataset.add));root.querySelectorAll("[data-voice]").forEach(b=>b.onclick=()=>openDialog(b.dataset.voice,true));
 root.querySelectorAll(".line").forEach(row=>{let timer=null,held=false;
@@ -507,9 +534,24 @@ render();sync();
 PublicationCheck.setup();
 document.querySelector('.pubPanel').insertAdjacentHTML('beforeend','<button type="button" id="widgetSend">В виджет</button><small id="widgetStatus" role="status"></small>');
 document.getElementById('widgetSend').onclick=resendPlanner;
-window.addEventListener("publicationchange",()=>{reloadDb();render();sync()});
+if(document.querySelector('#diSettings'))document.querySelector('#diSettings').append(document.querySelector('.pubPanel'));
+let deferredPlannerUpdate=false;
+function refreshPublication(){reloadDb();render();sync()}
+window.addEventListener("publicationchange",()=>{
+ if(pointerInPlanner){deferredPlannerUpdate=true;return}
+ refreshPublication();
+});
 const refresh=()=>{reloadDb();if(PlannerCore.migrate(db))PlannerCore.save(db);render();sync()};
-window.addEventListener("focus",()=>{refresh();autoReminders()});
+// Do not rebuild the tapped row between pointerdown and click when the iframe gains focus.
+let pointerInPlanner=false;
+window.addEventListener("pointerdown",()=>{pointerInPlanner=true},true);
+for(const event of ["pointerup","pointercancel","blur"])window.addEventListener(event,()=>{
+ pointerInPlanner=false;
+ if(deferredPlannerUpdate)setTimeout(()=>{
+  if(!pointerInPlanner && deferredPlannerUpdate){deferredPlannerUpdate=false;refreshPublication()}
+ },350)
+},true);
+window.addEventListener("focus",()=>{if(!pointerInPlanner)refresh();autoReminders()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();autoReminders()}});
 setTimeout(autoReminders,600);
 setInterval(()=>{if(!document.hidden){if(renderedToday!==dateKey(new Date()))refresh();autoReminders()}},120000);

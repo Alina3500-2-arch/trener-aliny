@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Цели и проекты</title><style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1c1c1e;background:#ffffff}*{box-sizing:border-box}body{margin:0;padding:calc(max(env(safe-area-inset-top),50px) + 10px) 15px 110px}h1{font:700 30px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;margin:4px 0 8px}h2{font-size:19px;margin:8px 0}p{line-height:1.5}.sub{color:#9b7c8d;font-size:13px;margin:0 0 19px}.card{background:#fff;border:1px solid #eddee6;border-radius:20px;padding:16px;margin:11px 0;box-shadow:0 6px 20px #aa789012}.title{font-size:17px;font-weight:750}.muted{font-size:12px;color:#987e8c;margin:7px 0}.btn{border:0;border-radius:12px;padding:11px 15px;background:#b77994;color:#fff;font:700 13px -apple-system,sans-serif}.btn.secondary{background:#f6e8ee;color:#925c76}.btn.plain{background:#fff;color:#9b647f;border:1px solid #ead6df}.actions{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.pill{display:inline-block;background:#f8ebf0;color:#9d6380;border-radius:50px;padding:6px 10px;font-size:11px;font-weight:700}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.progress{height:8px;background:#f2e6ec;border-radius:10px;overflow:hidden;margin:13px 0}.progress>span{height:100%;display:block;background:#bb7b96;border-radius:10px}.field{display:flex;flex-direction:column;gap:5px;margin:10px 0;font-size:12px;font-weight:700;color:#765b6a}.field input,.field textarea,.field select{border:1px solid #e9d8e1;background:#fffafd;border-radius:12px;padding:12px;font:14px -apple-system,sans-serif;color:#1c1c1e;width:100%;min-width:0}.field textarea{min-height:65px;resize:vertical}.task{border:1px solid #f1e4ea;background:#fffcfd;border-radius:14px;padding:12px;margin:8px 0}.task.done{opacity:.66}.task.done .taskname{text-decoration:line-through}.check{width:28px;height:28px;border:2px solid #cb96aa;border-radius:9px;background:#fff;color:#b36b8b;font-size:19px;flex:none}.check.on{background:#c38aa1;color:white}.taskname{font-weight:700;font-size:14px}.timer{font-variant-numeric:tabular-nums;font-size:22px;font-weight:800;color:#b06b8b}.empty{color:#9a8490;font-size:14px;padding:15px 0}.rule{background:#f9edf1;border-radius:15px;padding:13px;margin:13px 0}.rule strong{font-size:14px}.rule p{margin:5px 0 0;font-size:12px;color:#8b6d7b}.back{background:#fff;border:1px solid #e8d6df;color:#9b6b80;border-radius:12px;padding:9px 12px}.small{font-size:11px}.alert{background:#fff4f3;color:#ad6766;padding:11px;border-radius:12px;font-size:12px}.link{border:0;background:transparent;color:#b06e8c;font-size:13px;font-weight:700;padding:6px}
-</style></head><body><script src="december-plan.js"></script><main id="root"></main><script>
+</style><link rel="stylesheet" href="diary/style.css?v=1"><script src="diary/icons.js"></script><script src="diary/ui.js"></script></head><body><script src="december-plan.js"></script><main id="root"></main><script>
 const KEY='alina-goals-projects-v1',END=monthEnd(monthKey()),NAMES=[['agency','🤝','Агентство с Сашей'],['albina','🌷','Проект с Альбиной'],['elina','💼','Работа у Элины'],['extra','💰','Дополнительный заработок']];
 let db={goals:[],projects:NAMES.map(([id,icon,name])=>({id,icon,name,until:"2026-10-31",tasks:[]}))};try{let x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&Array.isArray(x.goals)&&Array.isArray(x.projects))db=x}catch(e){}
 for(let [id,icon,name] of NAMES)if(!db.projects.some(p=>p.id===id))db.projects.push({id,icon,name,until:"2026-10-31",tasks:[]});
@@ -180,8 +180,55 @@ function progressLine(p){
   return p.done+' из '+p.total+' '+p.unit+' · '+p.pct+'%'+(left?' · осталось '+left:' · цель закрыта 🎉')}
  if(!p.money)return p.done+' / '+p.total+' шагов выполнено';
  const left=Math.max(0,p.total-p.done);
- return rub(p.done)+' из '+rub(p.total)+' · '+p.pct+'%'+(left?' · ещё '+rub(left):' · цель закрыта 🎉')}
-function render(){let o=item();let h='<div class="row"><div><h1>'+(mode==='projects'?'Проекты':'Цели')+'</h1><p class="sub">'+(showArch?'Архив':monthTitle())+'</p></div><span style="font-size:26px">🌸</span></div>';
+ return rub(p.done)+' из '+rub(p.total)+' · '+Math.round(100*p.done/p.total)+'%'+(left?' · ещё '+rub(left):' · цель закрыта 🎉')}
+function glyph(kind){
+ const paths={archive:'M4 4h16v4H4zM6 8v12h12V8m-8 4h4',money:'M3 19V5M3 19h18M6 14l5-5 3 3 7-8m-6 0h6v6',goal:'M4 14l-2 6 6-2m-1-5Q11 4 21 3q-1 10-10 14zM8 11H3l4-4 5-1m1 10v5l4-4 1-5M14 9l1-1',arrow:'M5 19L19 5M6 5h13v13',check:'M5 12l5 5L20 6',plus:'M12 3v18M3 12h18'};
+ return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[kind]+'"/></svg>'
+}
+function diaryHearts(){
+ const sketch='<path d="M22 44C18 36 -3 16 4 7C10 -1 19 10 21 18C23 6 36 -5 41 4C47 13 32 32 21 46"/><path opacity=".52" stroke-width=".85" d="M24 46C14 31 -4 13 6 6Q14 1 21 20C24 7 36 -3 40 4C47 12 30 35 20 47"/>';
+ return '<svg class="hearts" viewBox="0 0 100 66" aria-hidden="true"><g transform="translate(6 9) rotate(-10 22 22)">'+sketch+'</g><g transform="translate(60 3) rotate(21 14 14) scale(.67)">'+sketch+'</g><g transform="translate(55 44) rotate(12 9 9) scale(.44)">'+sketch+'</g></svg>'
+}
+function diaryList(){
+ const projects=mode==='projects', rows=list(),count=(projects?db.projects:db.goals).filter(x=>x.archived).length;
+ const name=projects?'Проекты':'Цели';
+ let h='<div class="diPage diGoals"><div class="diHead">'+(showArch?'<strong>Архив</strong>':diaryTitle(mode,name,projects?186:137))+'<button id="shelf">'+diaryArt('archive',18)+(showArch?name:'Архив · '+count)+'</button></div><small>'+monthTitle()+'</small>';
+ rows.forEach((g,i)=>{
+  const p=progress(g),extra=p.done-p.total;
+  const title=safe(g.name), remaining=p.total-p.done;
+  if(projects&&g!==campaign&&(!p.total||i>0)){
+   const icon=/альбин/i.test(g.name)?'camera':/элин/i.test(g.name)?'flower':/заработ|доход/i.test(g.name)?'purse':'folder';
+   h+='<button class="diEntry diProject">'+diaryArt(icon,34)+'<span>'+title+'<small>'+(p.total?p.done+' из '+p.total:'Добавить задачу')+'</small></span></button>';
+   return;
+  }
+  h+='<button class="diEntry"><span class="diBetween"><span class="diSale">'+diaryArt(p.money?'income':'rocket',21)+(projects?'ПРОЕКТ':p.money?'ДОХОД':p.unit?'ПРИВЫЧКА':'ЦЕЛЬ')+'</span><small>'+period(g)+'</small></span><span class="diCaption">'+title+'</span>';
+  if(p.money){
+   const fresh=earned&&earned.month===g.month;
+   h+='<span class="diBetween"><span class="diAmount">'+(fresh?rub(p.done):'Нет данных')+'</span><span class="diHearts">'+diaryArt('heart',43)+diaryArt('little',27)+diaryArt('little',17)+'</span></span>';
+   if(fresh)h+=diaryBar(100*p.done/p.total);
+   h+='<span class="diBetween"><small>План '+rub(p.total)+'</small>'+(fresh?'<small>'+(extra>0?'Сверх плана '+rub(extra):extra===0?'Цель достигнута':'Осталось '+rub(-extra))+'</small>':'')+'</span>';
+  }else{
+   h+='<span class="diBetween"><span class="diCount">'+p.done+' / '+p.total+'</span>'+(projects?diaryArt('stars',64,44):'<small>'+(p.unit?safe(p.unit):p.total?(remaining<=0?'Готово':'Осталось '+remaining+' '+plural(remaining,'шаг','шага','шагов')):'Добавить шаги')+'</small>')+'</span>';
+   if(p.total)h+=diaryBar(p.pct);
+   if(projects&&g.result)h+='<small>'+safe(g.result)+'</small>';
+  }
+  h+='</button>';
+ });
+ const label=projects?'Новый проект':'Новая цель';
+ $('root').innerHTML=h+(showArch?(rows.length?'':'Архив пока пуст'):'<button class="diNew" id="addPor" aria-label="'+label+'">'+diaryPlus()+diaryArt('new',69,47)+diaryArt(projects?'projectTail':'goalTail',projects?149:134,47)+'</button>')+'</div>';
+ document.querySelectorAll('.diAmount').forEach(el=>{
+  const room=el.parentElement.clientWidth-84;
+  if(el.scrollWidth>room)el.style.fontSize=Math.max(16,Math.floor(parseFloat(getComputedStyle(el).fontSize)*room/el.scrollWidth))+'px'
+ });
+ $('shelf').onclick=toggleArch;
+ if(!showArch)$('addPor').onclick=()=>editItem();
+ document.querySelectorAll('.diEntry').forEach((el,i)=>el.onclick=()=>openItem(rows[i].id))
+}
+
+function render(){let o=item();
+ document.body.classList.toggle('diListing',!o&&!editing);
+ if(!o&&!editing){diaryList();syncWidget();return}
+ let h='<div class="row"><div><h1>'+(mode==='projects'?'Проекты':'Цели')+'</h1><p class="sub">'+(showArch?'Архив':monthTitle())+'</p></div><span style="font-size:26px">'+diaryArt(mode==='goals'?'target':'folder',24)+'</span></div>';
 if(!o){const n=(mode==='projects'?db.projects:db.goals).filter(x=>x.archived).length;
 h+='<button class="back" onclick="toggleArch()">'+(showArch?'‹ К активным':'Архив ('+n+')')+'</button>';
 h+=list().map(x=>{let p=progress(x);return '<div class="card" onclick="openItem(\''+x.id+'\')"><div class="row"><div><span class="pill">'+(period(x))+'</span><div class="title" style="margin-top:9px">'+safe(x.icon||'🎯')+' '+safe(x.name)+'</div></div><span style="color:#b77e99;font-size:25px">›</span></div><div class="progress"><span style="width:'+p.pct+'%"></span></div><div class="muted">'+progressLine(p)+(x.result?' · '+safe(x.result):'')+'</div>'+goalSummary(x)+'</div>'}).join('');if(!showArch)h+='<button class="btn" onclick="editItem()">'+(mode==='projects'?'+ Новый проект':'+ Новая цель')+'</button>';else if(!n)h+='<p>В архиве пока пусто</p>'}

@@ -127,7 +127,7 @@ html,body{background:linear-gradient(#fff,#fff6f9) fixed}
 .field{border-radius:12px;background:#f7f2f4;border-color:transparent}
 </style>
 <script src="december-plan.js"></script><script src="publication-check.js?v=7"></script><script src="planner-core.js?v=pub9"></script>
-<div id="app"></div>
+<link rel="stylesheet" href="diary/style.css?v=1"><script src="diary/icons.js"></script><script src="diary/ui.js"></script><div id="app"></div>
 <div id="tabbar"></div>
 <div id="modals"></div>
 <script>
@@ -169,7 +169,7 @@ function buildWidgetPayload(){
     var mainComplete=main.every(function(type){return meals.some(function(m){return m.type===type;});});
     var incomplete=ds!==today&&!mainComplete;
     var a=ds.split('-').map(Number);
-    calorieDays.push({date:ds,label:labels[dow(a[0],a[1],a[2])],kcal:incomplete?Math.max(2000,actual):actual,actualKcal:actual,complete:!incomplete});
+    calorieDays.push({date:ds,label:labels[dow(a[0],a[1],a[2])],kcal:actual,actualKcal:actual,complete:!incomplete});
   }
   var payload={calorieTarget:target,todayKcal:eatenToday(state,today).kcal,calorieDays:calorieDays};
   // Next workout comes from the workout diary: the «Спортзал» days of My Week, Oct 19–31.
@@ -655,8 +655,8 @@ function commit(){ saveState();syncPlannerFood(); scheduleReminders(buildReminde
 function commitNoRender(){ saveState();syncPlannerFood(); scheduleReminders(buildReminderPayload(),{days:state.workoutDays||[],time:state.workoutTime||'18:00'}); syncWidget(); }
 
 var TABS=[
-  {key:'routine',label:'Планер',ico:'🌸'},
-  {key:'tasks',label:'Дела',ico:'🗓️'},
+  {key:'routine',label:'Привычки',ico:'🌸'},
+  {key:'tasks',label:'Планер',ico:'🗓️'},
   {key:'goals',label:'Цели',ico:'🎯'},
   {key:'projects',label:'Проекты',ico:'📁'},
   {key:'today',label:'Питание',ico:'🍽️'},
@@ -673,6 +673,8 @@ function setTab(t,keepDeepLink){
   ui.tab=t==='result'?'goals':t; window.scrollTo(0,0); render();
 }
 function tabIcon(key){
+  const icon={routine:'calendar',tasks:'checklist',goals:'target',projects:'folder',today:'apple',workout:'gym',notes:'journal'}[key];
+  if(icon)return diaryArt(icon,21);
   var paths={
     today:'<circle cx="12" cy="12" r="6"/><path d="M3.5 4v6M2 4v4c0 1 .7 2 1.5 2S5 9 5 8V4M3.5 10v10M20 4v16M20 4c-2 1.4-2.8 3.4-2.8 6H20"/>',
     workout:'<path d="M6 9v6M3.5 10.5v3M18 9v6M20.5 10.5v3M6 12h12"/>',
@@ -754,13 +756,13 @@ function render(){
     if(!state.onboarded){ app.innerHTML=renderOnboarding(); renderTabBar(); renderModals(); return; }
     var html='';
     if(ui.tab==='today') html=renderToday();
-    else if(ui.tab==='workout') html='<iframe title="Тренировочный дневник" src="workout-diary.html" id="workout-frame" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;display:block;background:#ffffff"></iframe>';
+    else if(ui.tab==='workout') html='<iframe title="Тренировочный дневник" src="workout-diary.html?v=diary1" id="workout-frame" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;display:block;background:#ffffff"></iframe>';
     else if(ui.tab==='activity') html=renderActivity();
     else if(ui.tab==='progress') html='<div style="padding:calc(var(--sat) + 18px) 12px 0"><button onclick="setTab(\'today\')" style="background:#f2dce5;color:#915c77;border:0;border-radius:12px;padding:10px 15px;font-weight:700">‹ Питание</button></div>'+renderProgress();
     else if(ui.tab==='settings') html=renderSettings();
-    else if(ui.tab==='routine') html='<iframe title="Мой режим — трекер привычек" src="routine.html" id="routine-frame" loading="eager"></iframe>';
-    else if(ui.tab==='goals') html='<iframe title="Цели" src="goals-projects.html?v=dec26&view=goals" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
-    else if(ui.tab==='projects') html='<iframe title="Проекты" src="goals-projects.html?v=dec26&view=projects" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
+    else if(ui.tab==='routine') html='<iframe title="Привычки" src="routine.html?v=diary1" id="routine-frame" loading="eager"></iframe>';
+    else if(ui.tab==='goals') html='<iframe title="Цели" src="goals-projects.html?v=diary1&view=goals" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
+    else if(ui.tab==='projects') html='<iframe title="Проекты" src="goals-projects.html?v=diary1&view=projects" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
     else if(ui.tab==='tasks') {
       var currentQuery=new URLSearchParams(location.search);
       var tasksQuery=new URLSearchParams({v:"2"});
@@ -769,9 +771,9 @@ function render(){
         if(currentQuery.get("voice")==="1")tasksQuery.set("voice","1");
         if(currentQuery.get("view")==="day")tasksQuery.set("view","day");
       }
-      html='<iframe title="Мои дела на день" src="tasks.html?pub9&'+tasksQuery.toString().replace(/&/g,"&amp;")+'" id="tasks-frame" loading="eager"></iframe>';
+      html='<iframe title="Планер" src="tasks.html?pub10&'+tasksQuery.toString().replace(/&/g,"&amp;")+'" id="tasks-frame" loading="eager"></iframe>';
     }
-    else if(ui.tab==='notes') html='<iframe title="Заметки" src="notes.html" id="notes-frame" loading="eager"></iframe>';
+    else if(ui.tab==='notes') html='<iframe title="Заметки" src="notes.html?v=diary1" id="notes-frame" loading="eager"></iframe>';
     else if(ui.tab==='result') html='<iframe title="Режим результата" src="result.html" id="result-frame" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;display:block;background:#ffffff"></iframe>';
     app.innerHTML=html;
     renderTabBar();
@@ -966,45 +968,28 @@ function renderToday(){
       '<div style="text-align:center"><div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:600">'+(reached?'Результат':(losing?'Осталось':'Набрать'))+'</div><div style="font-size:14px;font-weight:800;color:'+(reached?'var(--good)':'#C88CA3')+'">'+(reached?'🎉 Цель!':(remKg!=null?remKg+' кг':'—'))+'</div></div>'+
     '</div>';
   }
-  var h='<div style="position:relative;overflow:hidden;background:radial-gradient(circle at 88% 0,rgba(240,106,158,.22),transparent 42%),linear-gradient(145deg,#F8EFF2,#F1DEE5);border:1px solid rgba(243,137,178,.28);padding:calc(8px + var(--sat)) 14px 10px;border-radius:0 0 26px 26px;color:#fff;box-shadow:0 14px 35px rgba(42,22,79,.18)">'+
-    '<div style="position:relative;display:flex;align-items:center;justify-content:center;min-height:52px">'+
-      '<button onclick="openSettings(\'today\')" style="position:absolute;right:0;padding:6px;color:#8e8e93" aria-label="Настройки"><svg viewBox="0 0 24 24" style="width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>'+
-      '<button onclick="openDateCal()" style="position:absolute;left:0;padding:6px;color:#ef5d96" aria-label="Выбрать дату"><svg viewBox="0 0 24 24" style="width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></button>'+
-      '<div style="text-align:center"><div style="font-size:18px;font-weight:900;letter-spacing:-.2px">Дневник питания</div><div style="font-size:11px;font-weight:700;color:#e0508a;text-transform:capitalize;margin-top:1px">'+niceDate(date)+'</div></div>'+    '</div>'+
-    '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:2px;margin-top:2px">'+
-      '<div style="min-width:0;text-align:center"><div style="font-size:22px;font-weight:800;letter-spacing:-.5px">'+budget+'</div><div style="font-size:10px;color:rgba(255,255,255,.55);font-weight:700">норма</div>'+(burned>0?'<div style="color:var(--good);font-size:10px;font-weight:800;margin-top:1px">+'+burned+'</div>':'')+'</div>'+
-      calorieRingSVG(eaten.kcal,budget,164,14,over?'var(--alert)':'#b87994','#FFFFFF')+
-      '<div style="min-width:0;text-align:center"><div style="font-size:22px;font-weight:800;letter-spacing:-.5px;'+(over?'color:var(--alert)':'')+'">'+(over?'+':'')+Math.round(over?eaten.kcal-budget:budget-eaten.kcal)+'</div><div style="font-size:10px;color:rgba(255,255,255,.55);font-weight:700">'+(over?'перебор':'осталось')+'</div>'+
-        '</div>'+
-    '</div>'+
-    '<div style="display:flex;align-items:stretch;margin-top:8px">'+heroMacro('Белки',eaten.protein,mt.protein,'protein')+divider+heroMacro('Жиры',eaten.fat,mt.fat,'limit')+divider+heroMacro('Углеводы',eaten.carbs,mt.carbs,'limit')+'</div>'+
-    ''+
-  '</div>';
-  h+='<div style="padding:8px 14px;text-align:right"><button onclick="setTab(\'progress\')" style="background:#f1dce5;color:#925b77;border:0;border-radius:12px;padding:10px 14px;font-weight:700">📈 Мой прогресс</button></div>';
-  h+='<div class="body-pad" style="padding:7px 14px 5px">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px"><div style="font-size:17px;font-weight:900">Приёмы пищи</div>'+
-      '<button style="background:var(--primaryDim);border:1px solid var(--primary);border-radius:999px;padding:6px 12px;color:var(--primary);font-size:12px;font-weight:800" onclick="openSmartDay()">🎤 Весь день</button></div>'+
-    '<div style="display:flex;flex-direction:row;gap:8px;align-items:flex-start">'+
-    '<div style="flex:'+(isToday?'1.35':'1')+';min-width:0">';
-  visibleMeals.forEach(function(m){
-    var items=meals.filter(function(x){return x.type===m.key;});
-    var sum=items.reduce(function(a,x){return a+(x.kcal||0);},0);
-    var goal=Math.round(baseTarget*m.frac);
-    h+='<button style="display:flex;align-items:center;width:100%;background:linear-gradient(145deg,#fff,#f9edf2);border:1px solid #ead9e0;border-radius:16px;padding:7px 10px;margin-bottom:6px;text-align:left;gap:9px" onclick="openMealSheet(\''+m.key+'\')">'+
-      '<div style="width:34px;height:34px;min-width:34px;border-radius:11px;background:#f5e5eb;border:1px solid #e8d3dc;display:flex;align-items:center;justify-content:center;font-size:16px">'+mealIconSVG(m.key)+'</div>'+
-      '<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+m.label+'</div>'+
-      '<div style="font-size:10px;color:var(--textDim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+Math.round(sum)+' из '+goal+' ккал</div></div>'+
-      (items.length>0?'<div style="color:var(--primary);font-size:10.5px;font-weight:800;white-space:nowrap">'+(items[items.length-1].time||m.time)+'</div>'
-        :'<div style="color:var(--primary);font-size:17px;font-weight:800">＋</div>')+
-      '</button>';
-  });
-  if(hiddenOptional.length){
-    h+='<button style="display:flex;align-items:center;width:100%;background:rgba(243,137,178,.06);border:1px dashed rgba(243,137,178,.25);border-radius:16px;padding:7px 10px;margin-bottom:6px;text-align:left;gap:9px" onclick="addExtraMeal(\''+hiddenOptional[0].key+'\')">'+
-      '<div style="width:34px;height:34px;min-width:34px;border-radius:11px;background:rgba(243,137,178,.12);display:flex;align-items:center;justify-content:center;color:#e0508a;font-size:22px">＋</div>'+
-      '<div style="flex:1;font-size:12.5px;font-weight:800;color:#d24f86">Добавить приём пищи</div>'+
-      '<div style="color:#e0508a;font-size:16px;font-weight:800">›</div></button>';
+  function macro(label,key){
+    const value=Math.round(eaten[key]),target=Math.round(mt[key]),pct=target?Math.round(value/target*100):0;
+    return `<div><div class="diTank"><i style="height:${Math.min(100,pct)}%"></i><b style="color:${pct>=42?'white':'#df0060'}!important">${pct}%</b></div>${label}<div class="diGrams">${value} <small>/ ${target} г</small></div></div>`;
   }
-  h+='</div>';
+  const ratio=Math.max(0,Math.min(1,eaten.kcal/Math.max(1,budget)));
+  var h=`<div class="diPage diFood">
+    <div class="diHead">${diaryTitle('nutrition','Питание',204)}<button onclick="openSettings()" aria-label="Настройки">${diaryArt('settings',24)}</button></div>
+    <div class="diBetween"><button onclick="openDateCal()"><small>${niceDate(date)}</small></button><button class="diLink" onclick="setTab('progress')">Мой прогресс</button></div>
+    <div class="diBetween diStats"><div class="diRing">
+      <svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="diArc" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ff58a3"/><stop offset="1" stop-color="#ff0072"/></linearGradient></defs>
+      <g fill="none" stroke-width="14"><circle cx="90" cy="90" r="78" stroke="#f6eff3"/><circle cx="90" cy="90" r="78" stroke="url(#diArc)" transform="rotate(-90 90 90)" stroke-linecap="round" stroke-dasharray="${ratio*490.09} 491" opacity="${ratio?1:0}"/></g></svg>
+      ${diaryArt('appleStars',39)}<b>${Math.round(eaten.kcal).toLocaleString('ru-RU')}</b><small>ккал съедено</small></div>
+      <div class="diBudget"><small>${over?'Сверх нормы':'Осталось'}</small><div><b>${Math.abs(overTarget)}</b> ккал</div><hr><small>Цель на день</small><div><strong>${budget.toLocaleString('ru-RU')}</strong> ккал</div></div>
+    </div>
+    <div class="diMacros">${macro('Белки','protein')}${macro('Жиры','fat')}${macro('Углеводы','carbs')}</div>
+    <div class="diBetween"><strong>Меню дня</strong><button class="diLink" onclick="openSmartDay()">${diaryArt('mic',21)} Голосом</button></div>`;
+  visibleMeals.forEach(function(m){
+    const items=meals.filter(x=>x.type===m.key),sum=Math.round(items.reduce((a,x)=>a+(x.kcal||0),0));
+    h+=`<button class="diMeal" onclick="openMealSheet('${m.key}')"><small>${esc(items.at(-1)?.time||m.time)}</small><i class="${items.length?'full':''}"></i><span>${m.label}<small>${items.length?esc(items.map(x=>x.name||x.title||'Блюдо').join(', ')):'Добавить блюдо'}</small></span>${items.length?'<b>'+sum+'<small>ккал</small></b>':diaryPlus()}</button>`;
+  });
+  if(hiddenOptional.length)h+=`<button class="diLink diExtra" onclick="addExtraMeal('${hiddenOptional[0].key}')">＋　Добавить перекус</button>`;
+  h+='<div><details><summary class="diSoft">Совет тренера и цель</summary>';
   // coach column — only relevant for the current day
   if(!isToday){
     // no coach card for past/future days
@@ -1020,7 +1005,7 @@ function renderToday(){
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"><button onclick="askAlina(true)" style="border:1px solid rgba(243,137,178,.35);border-radius:999px;padding:4px 9px;color:#d24f86;font-size:10px;font-weight:800;background:rgba(243,137,178,.10)">Обновить</button><img src="img/trainer.png" style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid var(--primary);box-shadow:0 0 8px rgba(243,137,178,.6)"></div>'+
       '</div>';
   }
-  h+='</div>'+goalBar+'</div>';
+  h+=goalBar+'</details></div></div>';
   return h;
 }
 function addExtraMeal(k){ todayLocal.extraMeals.push(k); render(); }

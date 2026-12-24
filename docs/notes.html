@@ -35,8 +35,8 @@ textarea{min-height:130px;resize:vertical}
 .pin input{width:auto;accent-color:var(--rose)}
 .danger{color:#ab283e;background:#fcecef}
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="diary/style.css?v=1"><script src="diary/icons.js"></script><script src="diary/ui.js"></script></head>
+<body class="diNotes">
 <header><h1>Заметки</h1><button class="primary" id="add" aria-label="Добавить заметку">+</button></header>
 <input id="search" type="search" placeholder="Поиск заметок" aria-label="Поиск заметок">
 <div class="filters">
@@ -80,8 +80,8 @@ function render(){
  cards.replaceChildren();
  for(const note of found){
   const card=document.createElement("button");
-  card.className="card";
-  card.innerHTML='<span class="icon">'+noteIcon+'</span><span><strong></strong><small></small><span class="meta"></span></span>';
+  card.className="card"+(note.id===data.pinned?" diPinned":"");
+  card.innerHTML='<span class="icon">'+diaryArt(note.id===data.pinned?'pin':/покуп|магазин/i.test(note.title)?'bag':/книг|читат/i.test(note.title)?'book':/подар/i.test(note.title)?'gift':'pen',27)+'</span><span><strong></strong><small></small><span class="meta"></span></span>';
   card.querySelector("strong").textContent=note.title||note.body.split("\n")[0];
   card.querySelector("small").textContent=note.body;
   const folder=data.folders.find(f=>f.id===note.folder);
@@ -113,6 +113,12 @@ function openNote(note){
 }
 $("add").onclick=()=>openNote();
 $("cancel").onclick=()=>editor.close();
+document.querySelector("header h1").innerHTML=diaryTitle("notes","Заметки",192);
+$("add").innerHTML=diaryPlus();
+$("search").insertAdjacentHTML("beforebegin",'<div class="diFind">'+diaryArt('search',19)+'</div>');
+document.querySelector('.diFind').append($('search'));
+$('filter').insertAdjacentHTML('beforebegin','<div class="diFilter">'+diaryArt('folder',21)+'</div>');
+document.querySelector('.diFilter').append($('filter'));
 $("search").oninput=render;
 filter.onchange=render;
 $("add-folder").onclick=()=>{
