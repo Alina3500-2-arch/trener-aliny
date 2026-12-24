@@ -964,7 +964,9 @@ private struct DailyTasksProvider: TimelineProvider {
                 var tasks = latest.days[i].tasks
                 var positions: [String: Int] = [:]
                 var unique: [DailyTaskItem] = []
-                for var task in tasks {
+                // Prefer the calendar record over a legacy reminder regardless of time order.
+                let ordered = tasks.filter { $0.id == "repeat:publish-albina" } + tasks.filter { $0.id != "repeat:publish-albina" }
+                for var task in ordered {
                     let prefix = "repeat:publish-"
                     let imported = task.id.hasPrefix(prefix)
                     let legacy = (task.day ?? date) == date && task.title.range(
