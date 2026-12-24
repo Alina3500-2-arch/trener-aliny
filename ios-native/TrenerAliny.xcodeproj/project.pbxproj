@@ -12,6 +12,10 @@
 		1A2B3C4D5E6F70809A0B0C16 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70809A0B0C12 /* Assets.xcassets */; };
 		2B3C4D5E6F70809A0B0C0D11 /* TrenerAlinyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E6F70809A0B0C0D01 /* TrenerAlinyWidget.swift */; };
 		2B3C4D5E6F70809A0B0C0D12 /* TrenerAlinyWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E6F70809A0B0C0D04 /* TrenerAlinyWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+FF0000000000000000000000 = {isa = PBXBuildFile; fileRef = EE0000000000000000000000; };
+FF0000000000000000000001 = {isa = PBXBuildFile; fileRef = EE0000000000000000000001; };
+FF0000000000000000000002 = {isa = PBXBuildFile; fileRef = EE0000000000000000000002; };
+FF0000000000000000000003 = {isa = PBXBuildFile; fileRef = EE0000000000000000000003; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -49,6 +53,10 @@
 		2B3C4D5E6F70809A0B0C0D02 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2B3C4D5E6F70809A0B0C0D03 /* TrenerAlinyWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TrenerAlinyWidget.entitlements; sourceTree = "<group>"; };
 		2B3C4D5E6F70809A0B0C0D04 /* TrenerAlinyWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TrenerAlinyWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+EE0000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = folder; path = "TrenerAlinyWidget/Diary"; sourceTree = SOURCE_ROOT; };
+EE0000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = file; path = "../docs/diary/Montserrat-SemiBold.ttf"; sourceTree = SOURCE_ROOT; };
+EE0000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = file; path = "../docs/diary/Montserrat-Bold.ttf"; sourceTree = SOURCE_ROOT; };
+EE0000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = file; path = "../docs/diary/Rubik-Regular.ttf"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -199,6 +207,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+                FF0000000000000000000003,
+                FF0000000000000000000002,
+                FF0000000000000000000001,
+                FF0000000000000000000000,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

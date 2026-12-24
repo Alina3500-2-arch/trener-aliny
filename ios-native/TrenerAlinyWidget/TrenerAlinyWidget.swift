@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import UIKit
 import AppIntents
 
 private let widgetEndpoint = "https://trener-aliny-widget.alina-3500-2.workers.dev/widget/aline"
@@ -280,102 +281,61 @@ private struct CalorieWidgetView: View {
     private let violet = China.blue
     private let muted = China.muted
     private let danger = Color(red: 0.90, green: 0.28, blue: 0.30)
-    private let incomplete = China.blue.opacity(0.38)
-
-    private var target: Int { max(entry.payload?.calorieTarget ?? 1700, 1) }
+    private var target: Int { max(entry.payload?.calorieTarget ?? 1800, 1) }
     private var today: Int { max(entry.payload?.todayKcal ?? 0, 0) }
-    private var days: [CalorieDay] { entry.payload?.calorieDays ?? [] }
+    private var days: [CalorieDay] { Array((entry.payload?.calorieDays ?? []).suffix(7)) }
     private var isOver: Bool { today > target }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 7) {
-                Image(systemName: "fork.knife")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(violet)
-                Text("Калории")
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
-                    .foregroundStyle(muted)
-                Spacer()
-                Text("цель \(target)").marker()
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(muted)
+        VStack(spacing: 2) {
+            HStack(spacing: 5) {
+                DiaryArt("calories", 122, 38).accessibilityLabel("Калории")
+                DiaryArt("apple", 21, 21)
+                Spacer(minLength: 2)
+                Text("Цель \(target) ккал").font(.custom("Rubik-Regular",fixedSize: 12)).foregroundStyle(muted)
             }
-
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text("\(today)")
-                    .font(.system(size: 28, weight: .semibold, design: .serif))
-                    .foregroundStyle(isOver ? danger : China.ink)
-                Text("ккал сегодня")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(muted)
-                Spacer()
-                Text(isOver ? "перебор \(today - target)" : "осталось \(target - today)")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                Text("\(today) ккал").font(.custom("Montserrat-Bold",fixedSize: 22))
+                Text("сегодня").foregroundStyle(muted)
+                Spacer(minLength: 1)
+                Text(isOver ? "Сверх нормы \(today-target)" : "Осталось \(target-today)")
                     .foregroundStyle(isOver ? danger : violet)
-            }
-
-            GeometryReader { geometry in
-                let maximum = max(max(Double(target) * 1.22, Double(days.map(\.kcal).max() ?? target)), 1)
-                let chartHeight = max(geometry.size.height - 16, 1)
-                ZStack(alignment: .bottomLeading) {
-                    Rectangle()
-                        .fill(China.ink.opacity(0.65))
-                        .frame(height: 1)
-                        .offset(y: -chartHeight * CGFloat(Double(target) / maximum))
-
-                    HStack(alignment: .bottom, spacing: 7) {
-                        ForEach(days) { day in
-                            VStack(spacing: 3) {
-                                RoundedRectangle(cornerRadius: 3)
-                                    .fill(barColor(day))
-                                    .frame(height: max(4, chartHeight * CGFloat(Double(day.kcal) / maximum)))
-                                Text(day.label)
-                                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                                    .foregroundStyle(muted)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
+            }.font(.custom("Rubik-Regular",fixedSize: 12))
+            chart
+        }.foregroundStyle(China.ink).lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.horizontal, 17).padding(.vertical, 9)
+        .widgetURL(URL(string: "treneraliny://open?tab=today"))
+        .containerBackground(for: .widget) { Color.white }
+    }
+    private var chart: some View {
+        GeometryReader { geo in
+            let top = max(CGFloat(target)*1.32,CGFloat(days.map(\.actualKcal).max() ?? 0))
+            let scale = max(1,geo.size.height-17)/top
+            let limit = scale * CGFloat(target)
+            ZStack(alignment: .bottom) {
+                Path { p in
+                    let y = geo.size.height-17-limit
+                    p.move(to: CGPoint(x:0,y:y))
+                    p.addLine(to: CGPoint(x:geo.size.width,y:y))
+                }.stroke(muted.opacity(0.6),style: StrokeStyle(lineWidth: 0.8,dash: [3,3]))
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(days) { day in
+                        column(day, scale: scale, limit: limit)
                     }
                 }
             }
-            .frame(maxHeight: 60)
-
-            HStack(spacing: 10) {
-                legend(color: violet, text: "норма")
-                legend(color: danger, text: "перебор")
-                legend(color: incomplete, text: "неполный ≈2000")
-            }
-        }
-        .foregroundStyle(China.ink)
-        .padding(.horizontal, 15)
-        .padding(.vertical, 11)
-        .widgetURL(URL(string: "treneraliny://open?tab=today"))
-        .containerBackground(for: .widget) { widgetBackground }
-    }
-
-    private func barColor(_ day: CalorieDay) -> Color {
-        if !day.complete { return incomplete }
-        return day.kcal > target ? danger : violet
-    }
-
-    private func legend(color: Color, text: String) -> some View {
-        HStack(spacing: 3) {
-            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 7, height: 7)
-            Text(text).font(.system(size: 8, weight: .semibold)).foregroundStyle(muted)
         }
     }
-
-    private var widgetBackground: some View {
-        ZStack {
-            Color.white
-            RadialGradient(
-                colors: [violet.opacity(0.10), .clear],
-                center: .topTrailing,
-                startRadius: 0,
-                endRadius: 190
-            )
-        }
+    private func column(_ day: CalorieDay, scale: CGFloat, limit: CGFloat) -> some View {
+        let active = day.date == days.last?.date
+        let height = max(3,CGFloat(day.actualKcal)*scale)
+        return VStack(spacing: 3) {
+            Rectangle().fill(active ? violet : Color(red:1,green:0.71,blue:0.83))
+                .overlay(alignment: .top) { Color(red:1,green:0.33,blue:0.31).frame(height:max(0,height-limit)) }
+                .frame(width: 24,height: height).clipShape(RoundedRectangle(cornerRadius:8))
+                .shadow(color:active ? violet.opacity(0.4) : Color.clear,radius:3)
+            Text(day.label).font(.custom(active ? "Montserrat-Bold" : "Rubik-Regular", fixedSize:12))
+                .foregroundStyle(active ? violet : muted).frame(height:14)
+        }.frame(maxWidth:.infinity).accessibilityLabel("\(day.label) \(day.actualKcal) ккал")
     }
 }
 
@@ -633,23 +593,23 @@ private struct RoutineWidgetView: View {
     private var labels: [(id: String, time: String, icon: String, title: String)] {
         isLarge ? Array(allRows.prefix(10)) : allRows.filter { dailyIds.contains($0.id) }
     }
-    private let days = ["п","в","с","ч","п","с","в"]
+    private let days = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"]
 
     private var today: String { RoutineWeek.key(entry.date) }
     private var week: [RoutineWeekDay] { RoutineWeek.merged(entry.payload, date: entry.date) }
 
-    private var weekPlanned: [RoutineWeekHabit] { week.flatMap { $0.habits }.filter { $0.planned } }
-    private var pct: Int {
-        let total = weekPlanned.count
-        return total == 0 ? 0 : Int((Double(weekPlanned.filter { $0.done }.count) * 100 / Double(total)).rounded())
+    private var daily: [RoutineWeekHabit] {
+        week.first(where: { $0.date == today })?.habits.filter { $0.planned } ?? []
     }
+    private var completed: Int { daily.filter { $0.done }.count }
+    private var pct: Int { Int((100 * Double(completed) / Double(max(1,daily.count))).rounded()) }
 
     private var isLarge: Bool { family == .systemLarge }
     private var rows: Int { labels.count }
     private var dotSize: CGFloat { isLarge ? 16 : 14 }
-    private var colWidth: CGFloat { isLarge ? 19 : 18 }
+    private var colWidth: CGFloat { isLarge ? 21 : 18 }
     // Large widget: rows shrink so up to ten habits still fit.
-    private var rowHeight: CGFloat { isLarge ? min(37, (hasFooter ? 256 : 290) / CGFloat(max(rows, 1))) : 24 }
+    private var rowHeight: CGFloat { isLarge ? min(32, (hasFooter ? 205 : 249) / CGFloat(max(rows, 1))) : 24 }
     private var labelSize: CGFloat { isLarge ? 13 : 12 }
 
     var body: some View {
@@ -663,8 +623,8 @@ private struct RoutineWidgetView: View {
             if isLarge { finesFooter }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, isLarge ? 18 : 16)
-        .padding(.top, isLarge ? 18 : 14)
+        .padding(.horizontal, isLarge ? 14 : 16)
+        .padding(.top, isLarge ? 10 : 14)
         .padding(.bottom, 12)
         .containerBackground(for: .widget) { China.paper }
         .widgetURL(URL(string: "treneraliny://open?tab=routine"))
@@ -672,27 +632,10 @@ private struct RoutineWidgetView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "calendar")
-                .font(.system(size: isLarge ? 21 : 18, weight: .semibold))
-                .foregroundStyle(rose)
-            Text("Моя неделя")
-                .font(.system(size: isLarge ? 18 : 14, weight: .semibold, design: .serif))
-                .foregroundStyle(ink)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if let fines = entry.payload?.fines, fines.week > 0 {
-                Text("−\(rubles(fines.week))")
-                    .font(.system(size: isLarge ? 13 : 11.5, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(alarm))
-            }
-            Text("\(pct)%").marker()
-                .font(.system(size: isLarge ? 15 : 13, weight: .medium))
-                .foregroundStyle(rose)
+            DiaryArt("habits", family == .systemSmall ? 85 : 149, isLarge ? 42 : 27).accessibilityLabel("Привычки")
+            Spacer(minLength: 0)
+            if family != .systemSmall { DiaryBar(value:pct).frame(width:90) }
         }
-        .padding(.bottom, isLarge ? 12 : 5)
     }
 
     private let alarm = Color(red: 0.90, green: 0.28, blue: 0.30)
@@ -743,13 +686,20 @@ private struct RoutineWidgetView: View {
     private var weekTable: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
+                if isLarge {
+                    Text("Сегодня \(completed) из \(daily.count)").font(.custom("Montserrat-Bold", fixedSize:14)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
+                }
                 Spacer(minLength: 0)
                 ForEach(0..<7, id: \.self) { i in
-                    let isToday = week[i].date == today
-                    Text(days[i])
-                        .font(.system(size: isLarge ? 11 : 9, weight: isToday ? .bold : .regular))
-                        .foregroundStyle(isToday ? rose : faded)
-                        .frame(width: colWidth)
+                    let active = week[i].date == today
+                    VStack(spacing: 1) {
+                        Text(days[i]).font(.custom("Rubik-Regular",fixedSize:10)).foregroundStyle(faded)
+                        if isLarge {
+                            Text(String(Int(week[i].date.suffix(2)) ?? 0)).font(.custom("Montserrat-Bold",fixedSize:11))
+                                .foregroundStyle(active ? Color.white : ink).frame(width:20,height:20)
+                                .background(Circle().fill(active ? rose : Color.clear))
+                        }
+                    }.frame(width:colWidth)
                 }
             }
             .padding(.bottom, isLarge ? 4 : 2)
@@ -793,11 +743,9 @@ private struct RoutineWidgetView: View {
                 .font(.system(size: size - 3, weight: .regular).monospacedDigit())
                 .foregroundStyle(faded)
                 .frame(width: size * 2.4, alignment: .leading)
-            Image(systemName: ["wake":"sunrise", "affirm":"sparkles", "gym":"dumbbell", "ai":"laptopcomputer", "motivation":"headphones", "money":"chart.line.uptrend.xyaxis", "read":"book", "food":"fork.knife"][row.id] ?? "circle.dotted")
-                .foregroundStyle(China.blue).frame(width: 15)
-                .font(.system(size: size - 1))
+            DiaryArt(row.id, 16, 16)
             Text(row.title)
-                .font(.system(size: size))
+                .font(.custom("Montserrat-SemiBold",fixedSize:12))
                 .foregroundStyle(ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -805,7 +753,7 @@ private struct RoutineWidgetView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // Three looks: tappable = white ring, done = rose with check,
+    // Three looks: tappable = white ring, done = solid pink,
     // anything not actionable (future or not scheduled) = solid grey.
     private enum DotState { case tappable, done, future, off }
 
@@ -814,9 +762,6 @@ private struct RoutineWidgetView: View {
             switch state {
             case .done:
                 Circle().fill(rose)
-                Image(systemName: "checkmark")
-                    .font(.system(size: dotSize * 0.5, weight: .bold))
-                    .foregroundStyle(.white)
             case .tappable:
                 Circle().fill(Color.white)
                 Circle().strokeBorder(Color(red: 0.76, green: 0.76, blue: 0.80), lineWidth: 1.5)
@@ -851,7 +796,7 @@ struct TrenerAlinyRoutineWidget: Widget {
         StaticConfiguration(kind: kind, provider: RoutineProvider()) { entry in
             RoutineWidgetView(entry: entry)
         }
-        .configurationDisplayName("Мой режим")
+        .configurationDisplayName("Привычки")
         .description("Ежедневные привычки, галочки и прогресс за неделю.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
@@ -1242,7 +1187,7 @@ private struct DailyTasksWidgetView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(rose)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Планировщик")
+                    Text("Планер")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(ink)
                     Text(todayTitle)
@@ -1308,16 +1253,10 @@ private struct DailyTasksWidgetView: View {
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: "checklist").font(.system(size: 17, weight: .semibold)).foregroundStyle(plannerPink)
-                Text("Планировщик").font(.system(size: 19, weight: .semibold, design: .serif)).foregroundStyle(ink)
-                    .lineLimit(1).minimumScaleFactor(0.82)
-                Text(weekRange).font(.system(size: 11, weight: .medium)).foregroundStyle(faded)
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                DiaryArt("planner",123,39).accessibilityLabel("Планер")
                 Spacer(minLength: 3)
                 Link(destination: voiceURL(date)) {
-                    Image(systemName: "mic.fill").font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(plannerPink).frame(width: 26, height: 26)
-                        .background(Circle().fill(plannerTint))
+                    DiaryArt("mic",25,25)
                 }
                 .accessibilityLabel("Надиктовать дело на выбранный день")
                 Link(destination: addURL(date)) {
@@ -1331,30 +1270,22 @@ private struct DailyTasksWidgetView: View {
                 ForEach(week) { day in weekDate(day, selected: day.date == date) }
             }
             VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(date == todayKey ? "Сегодня" : (day?.label ?? "")).font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
-                    Text(dayMonth(date)).font(.system(size: 12, weight: .medium)).foregroundStyle(faded)
-                    Spacer(minLength: 2)
-                    Text("\(done) из \(tasks.count)").marker().font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(China.ink).lineLimit(1)
-                }
-                .frame(height: 21)
-                GeometryReader { geometry in
-                    Capsule().fill(plannerBorder)
-                        .overlay(alignment: .leading) {
-                            Capsule().fill(plannerPink)
-                                .frame(width: geometry.size.width * CGFloat(done) / CGFloat(max(1, tasks.count)))
-                        }
-                }
-                .frame(height: 5)
-                .accessibilityLabel("Выполнено \(done) из \(tasks.count)")
-
+                VStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(date == todayKey ? "Сегодня" : dayMonth(date)).font(.custom("Montserrat-Bold",fixedSize:16))
+                        Text("\(done) из \(tasks.count)").font(.custom("Rubik-Regular",fixedSize:12)).foregroundStyle(faded)
+                        Spacer(minLength: 2)
+                        DiaryArt("plane",62,29)
+                    }
+                    DiaryBar(value: Int((Double(done)*100/Double(max(tasks.count,1))).rounded()))
+                }.padding(.horizontal,12).padding(.vertical,7)
+                    .background(RoundedRectangle(cornerRadius:17).fill(plannerPink.opacity(0.055)))
                 if visibleTasks.isEmpty {
                     HStack {
                         Text(tasks.isEmpty ? "На этот день дел нет" : "Все дела выполнены")
                             .font(.system(size: 22, weight: .medium, design: .serif))
                             .foregroundStyle(ink).fixedSize(horizontal: false, vertical: true)
-                        SilkWave().frame(width: 145, height: 115)
+                        DiaryArt("heart",35,35)
                     }.frame(maxHeight: .infinity)
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
@@ -1375,7 +1306,7 @@ private struct DailyTasksWidgetView: View {
             .padding(8)
             .frame(maxHeight: .infinity, alignment: .top)
             .background(RoundedRectangle(cornerRadius: 17).fill(.white))
-            .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(plannerBorder))
+
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, 11)
@@ -1392,7 +1323,7 @@ private struct DailyTasksWidgetView: View {
         let ordered = tasks.filter { $0.recurring == true } + tasks.filter { $0.recurring != true }
         let sections = (ordered.contains { $0.recurring == true } ? 1 : 0) + (ordered.contains { $0.recurring != true } ? 1 : 0)
         // Header, small calendar, day line, progress bar and paddings.
-        let available = height - 140 - CGFloat(sections) * 22
+        let available = height - 192 - CGFloat(sections) * 23
         guard !ordered.isEmpty else { return ([], 40) }
         let row = min(40, available / CGFloat(ordered.count) - 4)
         if row >= 24 { return (ordered, row) }
@@ -1402,7 +1333,11 @@ private struct DailyTasksWidgetView: View {
 
     private func plannerSection(_ title: String, tasks: [DailyTaskItem], date: String, rowHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(ink).frame(height: 18)
+            HStack(spacing: 6) {
+                DiaryArt(title == "По расписанию" ? "clock" : "pen",18,18)
+                Text(title).font(.custom("Montserrat-SemiBold",fixedSize:13)).foregroundStyle(plannerPink).fixedSize()
+                Rectangle().fill(plannerPink.opacity(0.18)).frame(height:1)
+            }
             ForEach(tasks) { task in
                 if date < todayKey || task.tappable == false {
                     weekTask(task, height: rowHeight)
@@ -1428,17 +1363,13 @@ private struct DailyTasksWidgetView: View {
     private func weekDate(_ day: DailyTaskDay, selected: Bool) -> some View {
         let done = day.tasks.filter(\.done).count
         let count = day.tasks.count
-        let empty = count == 0
         return Button(intent: SelectPlannerDayIntent(dateKey: day.date)) {
             VStack(spacing: 0) {
-                Text(day.label).font(.system(size: 8.5, weight: .semibold))
-                    .foregroundStyle(selected ? .white : empty ? faded : ink)
-                Text(String(Int(day.date.suffix(2)) ?? 0)).font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(selected ? .white : empty ? faded : plannerPink)
-            }
-            .frame(maxWidth: .infinity, minHeight: 27, maxHeight: 27)
-            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? plannerPink : empty ? Color(white: 0.96) : plannerTint))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(selected ? Color.clear : plannerBorder))
+                Text(day.label).font(.custom("Rubik-Regular",fixedSize:10)).foregroundStyle(faded)
+                Text(String(Int(day.date.suffix(2)) ?? 0)).font(.custom("Montserrat-Bold",fixedSize:12))
+                    .foregroundStyle(selected ? Color.white : ink).frame(width:22,height:22)
+                    .background(Circle().fill(selected ? plannerPink : Color.clear))
+            }.frame(maxWidth:.infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1468,7 +1399,7 @@ private struct DailyTasksWidgetView: View {
         .padding(.horizontal, 9)
         .frame(height: height)
         .background(RoundedRectangle(cornerRadius: 11).fill(.white))
-        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(plannerBorder))
+
     }
 
     private func dayTile(_ day: DailyTaskDay) -> some View {
@@ -1589,7 +1520,7 @@ struct TrenerAlinyDailyTasksWidget: Widget {
         StaticConfiguration(kind: kind, provider: DailyTasksProvider()) { entry in
             DailyTasksWidgetView(entry: entry)
         }
-        .configurationDisplayName("Мои дела на неделю")
+        .configurationDisplayName("Планер")
         .description("Задачи с понедельника по воскресенье, отметки и переход прямо к делам.")
         .supportedFamilies([.systemMedium, .systemLarge])
         .contentMarginsDisabled()
@@ -1915,12 +1846,54 @@ private struct GoalsProvider: TimelineProvider {
     }
 }
 private enum China {
-    static let paper = Color(red: 0.96, green: 0.97, blue: 1)
-    static let ink = Color(red: 0.05, green: 0.12, blue: 0.37)
-    static let blue = Color(red: 0.12, green: 0.29, blue: 0.84)
-    static let muted = Color(red: 0.29, green: 0.36, blue: 0.53)
-    static let line = Color(red: 0.82, green: 0.86, blue: 0.96)
+    static let paper = Color.white
+    static let ink = Color(red: 0.133, green: 0.082, blue: 0.133)
+    static let blue = Color(red: 1, green: 0.031, blue: 0.463)
+    static let muted = Color(red: 0.45, green: 0.46, blue: 0.49)
+    static let line = Color(white: 0.93)
 }
+
+private struct DiaryArt: View {
+    let name: String
+    let width: CGFloat
+    let height: CGFloat
+    init(_ name: String, _ width: CGFloat, _ height: CGFloat) {
+        self.name = name
+        self.width = width
+        self.height = height
+    }
+    var body: some View {
+        Group {
+            if let path = Bundle.main.path(forResource: name, ofType: "png", inDirectory: "Diary"),
+               let image = UIImage(contentsOfFile: path) {
+                Image(uiImage: image).resizable().scaledToFit()
+            } else {
+                Image(systemName: "sparkle").foregroundStyle(China.blue)
+            }
+        }.frame(width: width, height: height)
+    }
+}
+private struct DiaryBar: View {
+    let value: Int
+    var body: some View {
+        GeometryReader { geo in
+            let length = geo.size.width * CGFloat(min(100,max(0,value))) / 100
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color(red: 0.97, green: 0.94, blue: 0.96))
+                if value > 0 {
+                    Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.22, blue: 0.61), China.blue], startPoint: .top, endPoint: .bottom))
+                        .overlay(alignment: .top) {
+                            Ellipse().fill(Color.white.opacity(0.52)).frame(width: length * 0.46, height: 2).blur(radius: 1.2).padding(.top, 1)
+                        }.frame(width: length).shadow(color: China.blue.opacity(0.29),radius: 4)
+                }
+                Text("\(value)%").font(.custom("Montserrat-Bold", fixedSize: 10))
+                    .foregroundStyle(length >= 40 ? Color.white : China.ink)
+                    .frame(width: length >= 40 ? length - 6 : geo.size.width - 6, alignment: .trailing)
+            }
+        }.frame(height: 16)
+    }
+}
+
 private extension View {
     func marker() -> some View {
         background(GeometryReader { geo in
@@ -1957,8 +1930,9 @@ private struct GoalsWidgetView: View {
         let columns = count > 2 && !large ? 3 : min(2, max(1, count))
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Image(systemName: "target").foregroundStyle(China.blue)
-                Text("Мои цели").font(.system(size: 19, weight: .semibold, design: .serif))
+                DiaryArt("goals",78,37).accessibilityLabel("Цели")
+                DiaryArt("heart",20,20).rotationEffect(.degrees(-14))
+                DiaryArt("little",13,13).offset(y:-6)
                 Spacer()
                 if let period = shown.first?.period {
                     Text(period).font(.system(size: 12)).foregroundStyle(China.muted)
@@ -1973,7 +1947,7 @@ private struct GoalsWidgetView: View {
                     }
                 }
             }
-            if large && count <= 4 { SilkWave().frame(maxHeight: 90) }
+
             Spacer(minLength: 0)
         }
         .foregroundStyle(China.ink)
@@ -1983,20 +1957,21 @@ private struct GoalsWidgetView: View {
     }
     private func cell(_ goal: GoalRow, compact: Bool) -> some View {
         let money = goal.name.hasSuffix("тыс ₽")
-        let fraction = min(1, max(0, CGFloat(goal.done) / CGFloat(max(1, goal.total))))
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 4) {
-                Image(systemName: money ? "chart.line.uptrend.xyaxis" : "flag").foregroundStyle(China.blue)
-                Text(money ? "Доход, тыс. ₽" : goal.name).lineLimit(2).minimumScaleFactor(0.82)
-            }.font(.system(size: 11)).frame(height: 27, alignment: .bottomLeading)
-            Text(goal.total > 0 ? "\(goal.done)/\(goal.total)" : "0%")
-                .font(.system(size: compact ? 20 : 25, weight: .semibold, design: .serif))
-                .lineLimit(1).minimumScaleFactor(0.45).marker()
-            GeometryReader { geo in
-                Rectangle().fill(China.line).overlay(alignment: .leading) {
-                    Rectangle().fill(China.blue).frame(width: geo.size.width * fraction)
-                }
-            }.frame(height: 3)
+        let percent = Int((Double(goal.done)*100/Double(max(1,goal.total))).rounded())
+        let title = money ? "Доход" : (goal.name.hasPrefix("Подготовить запуск блога") ? "Запуск блога" : goal.name)
+        let remaining = max(0,goal.total-goal.done)
+        let suffix = remaining % 10 == 1 && remaining % 100 != 11 ? "шаг" : ((2...4).contains(remaining % 10) && !(12...14).contains(remaining % 100) ? "шага" : "шагов")
+        return VStack(alignment:.leading,spacing:4) {
+            HStack(spacing:4) {
+                DiaryArt(money ? "income" : "rocket",16,16)
+                Text(title).font(.custom("Montserrat-SemiBold",fixedSize:13)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Text(money ? (goal.done == 0 ? "0 ₽" : "\(goal.done) 000 ₽") : "\(goal.done) / \(goal.total)")
+                .font(.custom("Montserrat-Bold",fixedSize:compact ? 18 : 22))
+                .lineLimit(1).minimumScaleFactor(0.45).allowsTightening(true)
+            DiaryBar(value:percent)
+            Text(money ? "План \(goal.total) 000 ₽" : "Осталось \(remaining) \(suffix)")
+                .font(.custom("Rubik-Regular",fixedSize:12)).foregroundStyle(China.muted).lineLimit(1).minimumScaleFactor(0.65)
         }
     }
 }
