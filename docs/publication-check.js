@@ -48,15 +48,13 @@ window.PublicationCheck=(()=>{
   window.addEventListener('publicationchange',paint);paint();
  }
  window.addEventListener('storage',e=>{if(e.key===cache){report=read();error='';notify()}});
- if(window===window.top){
-  const wake=()=>{if(!document.hidden){report=read();refresh()}};
+ {
+  const wake=()=>{if(!document.hidden){report=read();notify();refresh()}};
   window.addEventListener('pageshow',wake);
   window.addEventListener('focus',wake);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wake,{once:true});
   document.addEventListener('visibilitychange',wake);
   setInterval(()=>refresh(),60000);
- }else{
-  setInterval(()=>{if(!document.hidden&&(!report||Date.now()-report.at>100000))refresh()},90000)
  }
- return {has:(date,code)=>!!localStorage.getItem(key)&&!!report?.days?.[date]?.[code],summary,setup,pending:()=>busy,readLatest:()=>{report=read()}};
+ return {connected:()=>!!localStorage.getItem(key),has:(date,code)=>!!localStorage.getItem(key)&&!!report?.days?.[date]?.[code],summary,setup,pending:()=>busy,readLatest:()=>{report=read()}};
 })();

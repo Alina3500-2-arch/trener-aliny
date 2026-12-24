@@ -210,6 +210,8 @@ window.PlannerCore = (function () {
           || (/^альбин[ае]\s*[·:]?\s*(?:публикаци[ия]|(?:1\s*)?рилс\s*\/\s*карусель)$/i.test(t.title.trim())?'albina':
               sameDashPost(t)&&(t.time===codes.get('dashu')?.time||t.title===codes.get('dashu')?.title)?'dashu':'');
         const slot=codes.get(code);
+        if(!slot && code==='albina' && t.recurring && D.date>=today && window.PublicationCheck?.connected?.()
+           && /карусель$/i.test(t.title.trim()))return false;
         if(!slot||slot===t)return true;
         if(t.state==='done'&&slot.state!=='done'){
           slot.state='done';slot.note='Вручную';slot.pubLate=false;slot.manualDone=true;
