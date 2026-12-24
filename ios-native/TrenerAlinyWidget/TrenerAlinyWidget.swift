@@ -146,8 +146,8 @@ private struct WeekDay: Identifiable {
 private struct TrenerWidgetView: View {
     let entry: WorkoutEntry
 
-    private let violet = Color(red: 0.94, green: 0.36, blue: 0.58) // rose accent, same as the other widgets
-    private let muted = Color(red: 0.56, green: 0.56, blue: 0.60)
+    private let violet = China.blue
+    private let muted = China.muted
 
     private var payload: WidgetPayload? { entry.payload }
     private var nextDate: Date? { payload?.nextDate.map { Date(timeIntervalSince1970: $0) } }
@@ -178,8 +178,7 @@ private struct TrenerWidgetView: View {
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(violet)
                 Text("ТРЕНЕР АЛИНЫ")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .tracking(1.2)
+                    .font(.system(size: 16, weight: .semibold, design: .serif))
                     .foregroundStyle(muted)
                 Spacer()
             }
@@ -232,7 +231,7 @@ private struct TrenerWidgetView: View {
                         Text("\(Calendar.current.component(.day, from: day.date))")
                             .font(.system(size: 13, weight: .bold, design: .rounded))
                             .frame(width: 25, height: 25)
-                            .foregroundStyle(isNext ? Color.white : Color(red: 0.11, green: 0.11, blue: 0.13))
+                            .foregroundStyle(isNext ? Color.white : China.ink)
                             .background(isNext ? violet : Color.clear, in: Circle())
                         Image(systemName: "dumbbell.fill")
                             .font(.system(size: 8, weight: .bold))
@@ -243,7 +242,7 @@ private struct TrenerWidgetView: View {
                 }
             }
         }
-        .foregroundStyle(Color(red: 0.11, green: 0.11, blue: 0.13))
+        .foregroundStyle(China.ink)
         .padding(.horizontal, 15)
         .padding(.vertical, 12)
     }
@@ -278,10 +277,10 @@ struct TrenerAlinyWidget: Widget {
 private struct CalorieWidgetView: View {
     let entry: WorkoutEntry
 
-    private let violet = Color(red: 0.94, green: 0.36, blue: 0.58) // rose accent, same as the other widgets
-    private let muted = Color(red: 0.56, green: 0.56, blue: 0.60)
+    private let violet = China.blue
+    private let muted = China.muted
     private let danger = Color(red: 0.90, green: 0.28, blue: 0.30)
-    private let incomplete = Color(red: 0.89, green: 0.60, blue: 0.18)
+    private let incomplete = China.blue.opacity(0.38)
 
     private var target: Int { max(entry.payload?.calorieTarget ?? 1700, 1) }
     private var today: Int { max(entry.payload?.todayKcal ?? 0, 0) }
@@ -294,20 +293,19 @@ private struct CalorieWidgetView: View {
                 Image(systemName: "fork.knife")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(violet)
-                Text("КАЛОРИИ")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .tracking(1.2)
+                Text("Калории")
+                    .font(.system(size: 16, weight: .semibold, design: .serif))
                     .foregroundStyle(muted)
                 Spacer()
-                Text("цель \(target)")
+                Text("цель \(target)").marker()
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .foregroundStyle(muted)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text("\(today)")
-                    .font(.system(size: 28, weight: .heavy, design: .rounded))
-                    .foregroundStyle(isOver ? danger : Color(red: 0.11, green: 0.11, blue: 0.13))
+                    .font(.system(size: 28, weight: .semibold, design: .serif))
+                    .foregroundStyle(isOver ? danger : China.ink)
                 Text("ккал сегодня")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(muted)
@@ -322,7 +320,7 @@ private struct CalorieWidgetView: View {
                 let chartHeight = max(geometry.size.height - 16, 1)
                 ZStack(alignment: .bottomLeading) {
                     Rectangle()
-                        .fill(Color.green.opacity(0.75))
+                        .fill(China.ink.opacity(0.65))
                         .frame(height: 1)
                         .offset(y: -chartHeight * CGFloat(Double(target) / maximum))
 
@@ -341,7 +339,7 @@ private struct CalorieWidgetView: View {
                     }
                 }
             }
-            .frame(height: 60)
+            .frame(maxHeight: 60)
 
             HStack(spacing: 10) {
                 legend(color: violet, text: "норма")
@@ -349,7 +347,7 @@ private struct CalorieWidgetView: View {
                 legend(color: incomplete, text: "неполный ≈2000")
             }
         }
-        .foregroundStyle(Color(red: 0.11, green: 0.11, blue: 0.13))
+        .foregroundStyle(China.ink)
         .padding(.horizontal, 15)
         .padding(.vertical, 11)
         .widgetURL(URL(string: "treneraliny://open?tab=today"))
@@ -622,11 +620,10 @@ private struct RoutineProvider: TimelineProvider {
 private struct RoutineWidgetView: View {
     let entry: RoutineEntry
     @Environment(\.widgetFamily) private var family
-    // Planwoo-style palette: white card, soft grey dots, rose accent.
-    private let rose = Color(red: 0.94, green: 0.36, blue: 0.58)
-    private let ink = Color(red: 0.11, green: 0.11, blue: 0.13)
-    private let faded = Color(red: 0.60, green: 0.60, blue: 0.64)
-    private let dot = Color(red: 0.93, green: 0.93, blue: 0.94)
+    private let rose = China.blue
+    private let ink = China.ink
+    private let faded = China.muted
+    private let dot = China.line
     // Same list, order, times and icons as the tracker in docs/routine.html.
     private var defs: [HabitDef] { RoutineWeek.defs(entry.payload) }
     private var allRows: [(id: String, time: String, icon: String, title: String)] {
@@ -669,17 +666,17 @@ private struct RoutineWidgetView: View {
         .padding(.horizontal, isLarge ? 18 : 16)
         .padding(.top, isLarge ? 18 : 14)
         .padding(.bottom, 12)
-        .containerBackground(for: .widget) { Color.white }
+        .containerBackground(for: .widget) { China.paper }
         .widgetURL(URL(string: "treneraliny://open?tab=routine"))
     }
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "arrow.counterclockwise.circle.fill")
+            Image(systemName: "calendar")
                 .font(.system(size: isLarge ? 21 : 18, weight: .semibold))
                 .foregroundStyle(rose)
             Text("Моя неделя")
-                .font(.system(size: isLarge ? 16 : 14, weight: .medium))
+                .font(.system(size: isLarge ? 18 : 14, weight: .semibold, design: .serif))
                 .foregroundStyle(ink)
                 .lineLimit(1)
             Spacer(minLength: 4)
@@ -691,7 +688,7 @@ private struct RoutineWidgetView: View {
                     .padding(.vertical, 2)
                     .background(Capsule().fill(alarm))
             }
-            Text("\(pct)%")
+            Text("\(pct)%").marker()
                 .font(.system(size: isLarge ? 15 : 13, weight: .medium))
                 .foregroundStyle(rose)
         }
@@ -796,7 +793,8 @@ private struct RoutineWidgetView: View {
                 .font(.system(size: size - 3, weight: .regular).monospacedDigit())
                 .foregroundStyle(faded)
                 .frame(width: size * 2.4, alignment: .leading)
-            Text(row.icon)
+            Image(systemName: ["wake":"sunrise", "affirm":"sparkles", "gym":"dumbbell", "ai":"laptopcomputer", "motivation":"headphones", "money":"chart.line.uptrend.xyaxis", "read":"book", "food":"fork.knife"][row.id] ?? "circle.dotted")
+                .foregroundStyle(China.blue).frame(width: 15)
                 .font(.system(size: size - 1))
             Text(row.title)
                 .font(.system(size: size))
@@ -1132,14 +1130,14 @@ private struct DailyTasksWidgetView: View {
     let entry: DailyTasksEntry
     @Environment(\.widgetFamily) private var family
     // Same palette as the planner tab in the app.
-    private let rose = Color(red: 0.94, green: 0.36, blue: 0.58)
-    private let ink = Color(red: 0.11, green: 0.11, blue: 0.13)
-    private let faded = Color(red: 0.46, green: 0.42, blue: 0.46)
+    private let rose = China.blue
+    private let ink = China.ink
+    private let faded = China.muted
     private let ring = Color(red: 0.78, green: 0.78, blue: 0.82)
     private let late = Color(red: 0.90, green: 0.28, blue: 0.30)
-    private let tile = Color(red: 0.995, green: 0.955, blue: 0.968)
+    private let tile = China.paper
     private let pastTile = Color(red: 0.98, green: 0.97, blue: 0.975)
-    private let tileLine = Color(red: 0.96, green: 0.87, blue: 0.91)
+    private let tileLine = China.line
     private let names = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
     private var isLarge: Bool { family == .systemLarge }
 
@@ -1274,7 +1272,7 @@ private struct DailyTasksWidgetView: View {
         .padding(.bottom, 8)
         .widgetURL(addURL(nil))
         .containerBackground(for: .widget) {
-            LinearGradient(colors: [.white, Color(red: 1.0, green: 0.968, blue: 0.98)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [.white, China.paper], startPoint: .top, endPoint: .bottom)
         }
     }
 
@@ -1290,9 +1288,9 @@ private struct DailyTasksWidgetView: View {
         return short(from) + " – " + short(to)
     }
 
-    private let plannerPink = Color(red: 0.94, green: 0.36, blue: 0.58)
-    private let plannerBorder = Color(red: 0.93, green: 0.87, blue: 0.90)
-    private let plannerTint = Color(red: 0.99, green: 0.94, blue: 0.96)
+    private let plannerPink = China.blue
+    private let plannerBorder = China.line
+    private let plannerTint = China.paper
 
     private func weekList(height: CGFloat) -> some View {
         let week = days
@@ -1311,7 +1309,7 @@ private struct DailyTasksWidgetView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "checklist").font(.system(size: 17, weight: .semibold)).foregroundStyle(plannerPink)
-                Text("Планировщик").font(.system(size: 19, weight: .semibold)).foregroundStyle(ink)
+                Text("Планировщик").font(.system(size: 19, weight: .semibold, design: .serif)).foregroundStyle(ink)
                     .lineLimit(1).minimumScaleFactor(0.82)
                 Text(weekRange).font(.system(size: 11, weight: .medium)).foregroundStyle(faded)
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -1337,8 +1335,8 @@ private struct DailyTasksWidgetView: View {
                     Text(date == todayKey ? "Сегодня" : (day?.label ?? "")).font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
                     Text(dayMonth(date)).font(.system(size: 12, weight: .medium)).foregroundStyle(faded)
                     Spacer(minLength: 2)
-                    Text("\(done) из \(tasks.count)").font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Color(red: 0.58, green: 0.24, blue: 0.40)).lineLimit(1)
+                    Text("\(done) из \(tasks.count)").marker().font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(China.ink).lineLimit(1)
                 }
                 .frame(height: 21)
                 GeometryReader { geometry in
@@ -1352,8 +1350,12 @@ private struct DailyTasksWidgetView: View {
                 .accessibilityLabel("Выполнено \(done) из \(tasks.count)")
 
                 if visibleTasks.isEmpty {
-                    Text(tasks.isEmpty ? "На этот день дел нет" : "Все дела выполнены").font(.system(size: 13)).foregroundStyle(faded)
-                        .padding(.vertical, 8)
+                    HStack {
+                        Text(tasks.isEmpty ? "На этот день дел нет" : "Все дела выполнены")
+                            .font(.system(size: 22, weight: .medium, design: .serif))
+                            .foregroundStyle(ink).fixedSize(horizontal: false, vertical: true)
+                        SilkWave().frame(width: 145, height: 115)
+                    }.frame(maxHeight: .infinity)
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
                         if visibleTasks.contains(where: { $0.recurring == true }) {
@@ -1615,7 +1617,7 @@ struct TrenerAlinyNoteWidget: Widget {
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .containerBackground(for: .widget) { Color(red: 1, green: 0.96, blue: 0.98) }
+            .containerBackground(for: .widget) { China.paper }
             .widgetURL(URL(string: "treneraliny://open?tab=notes"))
         }
         .configurationDisplayName("Заметка")
@@ -1704,7 +1706,7 @@ struct ChangeAffirmationIntent: AppIntent {
 private struct AffirmationWidgetView: View {
     let entry: AffirmationEntry
     @Environment(\.widgetFamily) private var family
-    private let rose = Color(red: 0.94, green: 0.36, blue: 0.58)
+    private let rose = China.blue
     private let ink = Color(red: 0.13, green: 0.11, blue: 0.14)
     private let faded = Color(red: 0.60, green: 0.58, blue: 0.63)
     private var isLarge: Bool { family == .systemLarge }
@@ -1846,7 +1848,7 @@ private struct ProjectsWidgetView: View {
             HStack {
                 Text("📁 МОИ ПРОЕКТЫ").font(.system(size: 13, weight: .bold))
                 Spacer()
-                Text("20/80").font(.system(size: 12, weight: .bold)).foregroundStyle(.pink)
+                Text("20/80").font(.system(size: 12, weight: .bold)).foregroundStyle(China.blue)
             }
             ForEach(Array(entry.projects.prefix(family == .systemLarge ? 4 : 3))) { p in
                 VStack(alignment: .leading, spacing: 3) {
@@ -1854,9 +1856,9 @@ private struct ProjectsWidgetView: View {
                         Text(p.icon)
                         Text(p.name).lineLimit(1)
                         Spacer(minLength: 2)
-                        Text(String(p.done) + "/" + String(p.total)).foregroundStyle(.pink)
+                        Text(String(p.done) + "/" + String(p.total)).foregroundStyle(China.blue)
                     }.font(.system(size: 11, weight: .semibold))
-                    ProgressView(value: Double(p.done), total: Double(max(1,p.total))).tint(.pink)
+                    ProgressView(value: Double(p.done), total: Double(max(1,p.total))).tint(China.blue)
                     if family == .systemLarge, let task = p.top.first {
                         Text("→ " + task).font(.system(size: 10)).lineLimit(1).foregroundStyle(.secondary)
                     }
@@ -1866,11 +1868,11 @@ private struct ProjectsWidgetView: View {
                 Text("Открой раздел «Проекты»").font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Text("Результат важнее идеала").font(.system(size: 10)).foregroundStyle(.pink)
+            Text("Результат важнее идеала").font(.system(size: 10)).foregroundStyle(China.blue)
         }
         .padding(13)
         .widgetURL(URL(string: "treneraliny://open?tab=projects"))
-        .containerBackground(for: .widget) { Color(red: 0.99, green: 0.96, blue: 0.97) }
+        .containerBackground(for: .widget) { China.paper }
     }
 }
 struct TrenerAlinyProjectsWidget: Widget {
@@ -1912,90 +1914,89 @@ private struct GoalsProvider: TimelineProvider {
         completion(Timeline(entries: [GoalsEntry(date: .now, goals: read())], policy: .after(Date().addingTimeInterval(1800))))
     }
 }
+private enum China {
+    static let paper = Color(red: 0.96, green: 0.97, blue: 1)
+    static let ink = Color(red: 0.05, green: 0.12, blue: 0.37)
+    static let blue = Color(red: 0.12, green: 0.29, blue: 0.84)
+    static let muted = Color(red: 0.29, green: 0.36, blue: 0.53)
+    static let line = Color(red: 0.82, green: 0.86, blue: 0.96)
+}
+private extension View {
+    func marker() -> some View {
+        background(GeometryReader { geo in
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Color(red: 1, green: 0.56, blue: 0.74).opacity(0.39))
+                .frame(width: geo.size.width + 5, height: geo.size.height * 0.54)
+                .rotationEffect(.degrees(-3)).offset(x: -2, y: geo.size.height * 0.41)
+        })
+    }
+}
+private struct SilkWave: View {
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width, h = size.height
+            for i in 0...34 {
+                let t = CGFloat(i) / 34
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: h * (0.36 + 0.51*t)))
+                path.addCurve(to: CGPoint(x: w, y: h * (0.12 + 0.35*t)),
+                    control1: CGPoint(x: w*0.42, y: h * (1.7 - 2.2*t)),
+                    control2: CGPoint(x: w*0.58, y: h * (-0.8 + 2.1*t)))
+                context.stroke(path, with: .color(China.blue.opacity(0.32 + Double(t)*0.63)), lineWidth: 0.85)
+            }
+        }.accessibilityHidden(true)
+    }
+}
 private struct GoalsWidgetView: View {
     let entry: GoalsEntry
     @Environment(\.widgetFamily) private var family
-    private let ink = Color(red: 0.11, green: 0.11, blue: 0.13)
-    private let faded = Color(red: 0.60, green: 0.60, blue: 0.64)
-    private let track = Color(red: 0.94, green: 0.93, blue: 0.95)
-    private let palette = [
-        Color(red: 0.94, green: 0.36, blue: 0.58),
-        Color(red: 1.0, green: 0.62, blue: 0.48),
-        Color(red: 0.66, green: 0.55, blue: 1.0),
-        Color(red: 0.36, green: 0.74, blue: 0.67),
-        Color(red: 0.98, green: 0.76, blue: 0.30),
-        Color(red: 0.45, green: 0.62, blue: 0.95)
-    ]
-    private var isLarge: Bool { family == .systemLarge }
-    private var shown: [GoalRow] { Array(entry.goals.prefix(isLarge ? 6 : 3)) }
-
+    private var large: Bool { family == .systemLarge }
+    private var shown: [GoalRow] { Array(entry.goals.prefix(large ? 6 : 3)) }
     var body: some View {
-        VStack(alignment: .leading, spacing: isLarge ? 16 : 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "target")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(palette[0])
-                Text("Мои цели")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(ink)
+        let count = shown.count
+        let columns = count > 2 && !large ? 3 : min(2, max(1, count))
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Image(systemName: "target").foregroundStyle(China.blue)
+                Text("Мои цели").font(.system(size: 19, weight: .semibold, design: .serif))
                 Spacer()
-                if let period = entry.goals.first?.period {
-                    Text(period)
-                        .font(.system(size: 12))
-                        .foregroundStyle(faded)
+                if let period = shown.first?.period {
+                    Text(period).font(.system(size: 12)).foregroundStyle(China.muted)
                 }
             }
-            if entry.goals.isEmpty {
-                Spacer(minLength: 0)
-                Text("Добавь первую цель в Планировщике")
-                    .font(.system(size: 13))
-                    .foregroundStyle(faded)
-                    .frame(maxWidth: .infinity)
-                Spacer(minLength: 0)
+            if shown.isEmpty {
+                Text("Добавь первую цель в Планировщике").font(.caption)
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
-                          alignment: .center, spacing: isLarge ? 18 : 0) {
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, goal in
-                        goalCell(goal, color: palette[index % palette.count])
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: columns), spacing: 14) {
+                    ForEach(shown) { goal in
+                        cell(goal, compact: columns == 3)
                     }
                 }
-                Spacer(minLength: 0)
             }
+            if large && count <= 4 { SilkWave().frame(maxHeight: 90) }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .foregroundStyle(China.ink)
+        .padding(.horizontal, 16).padding(.vertical, 12)
         .widgetURL(URL(string: "treneraliny://open?tab=goals"))
-        .containerBackground(for: .widget) {
-            LinearGradient(colors: [.white, Color(red: 1.0, green: 0.968, blue: 0.98)], startPoint: .top, endPoint: .bottom)
-        }
+        .containerBackground(for: .widget) { China.paper }
     }
-
-    private func goalCell(_ goal: GoalRow, color: Color) -> some View {
-        let progress = goal.total > 0 ? Double(goal.done) / Double(goal.total) : 0
-        return VStack(spacing: 6) {
-            ZStack {
-                Circle().stroke(track, lineWidth: 6)
-                Circle()
-                    .trim(from: 0, to: max(0.001, progress))
-                    .stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .opacity(goal.total > 0 ? 1 : 0)
-                Text(goal.total > 0 ? "\(goal.done)/\(goal.total)" : "0%")
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.55)
-                    .frame(width: 40)
-            }
-            .frame(width: 50, height: 50)
-            Text(goal.name)
-                .font(.system(size: 11))
-                .foregroundStyle(ink)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
-                .frame(maxWidth: .infinity)
+    private func cell(_ goal: GoalRow, compact: Bool) -> some View {
+        let money = goal.name.hasSuffix("тыс ₽")
+        let fraction = min(1, max(0, CGFloat(goal.done) / CGFloat(max(1, goal.total))))
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 4) {
+                Image(systemName: money ? "chart.line.uptrend.xyaxis" : "flag").foregroundStyle(China.blue)
+                Text(money ? "Доход, тыс. ₽" : goal.name).lineLimit(2).minimumScaleFactor(0.82)
+            }.font(.system(size: 11)).frame(height: 27, alignment: .bottomLeading)
+            Text(goal.total > 0 ? "\(goal.done)/\(goal.total)" : "0%")
+                .font(.system(size: compact ? 20 : 25, weight: .semibold, design: .serif))
+                .lineLimit(1).minimumScaleFactor(0.45).marker()
+            GeometryReader { geo in
+                Rectangle().fill(China.line).overlay(alignment: .leading) {
+                    Rectangle().fill(China.blue).frame(width: geo.size.width * fraction)
+                }
+            }.frame(height: 3)
         }
     }
 }
