@@ -967,7 +967,14 @@ private struct DailyTasksProvider: TimelineProvider {
                 for var task in tasks {
                     let prefix = "repeat:publish-"
                     let imported = task.id.hasPrefix(prefix)
-                    let legacy = task.title == names["albina"] && (task.day ?? date) == date
+                    let legacy = (task.day ?? date) == date && task.title.range(
+                        of: #"(?i)^\s*альбин[ае]\s*[·:]?\s*(?:публикаци[ия]|(?:1\s*)?рилс\s*/\s*карусель)\s*$"#,
+                        options: .regularExpression) != nil
+                    if legacy && !imported && task.publicationCode == nil && rows["albina"] == nil {
+                        unique.append(task)
+                        continue
+                    }
+                    if legacy && !imported && task.publicationCode == nil && task.done { task.manualDone = true }
                     let inferred = imported ? String(task.id.dropFirst(prefix.count)) : (legacy ? "albina" : nil)
                     guard let code = task.publicationCode ?? inferred, names[code] != nil else {
                         unique.append(task)
@@ -1019,7 +1026,7 @@ private struct DailyTasksProvider: TimelineProvider {
         }
         let calendar = Calendar.current
         let midnight = calendar.dateInterval(of: .day, for: now)?.end ?? now.addingTimeInterval(86400)
-        let next = min(now.addingTimeInterval(1800), midnight)
+        let next = min(now.addingTimeInterval(report == nil ? 900 : 1200), midnight)
         var entries = [entry(now, payload: payload)]
         if next >= midnight { entries.append(entry(midnight, payload: payload)) }
         completion(Timeline(entries: entries, policy: .after(next)))

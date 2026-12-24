@@ -207,7 +207,7 @@ window.PlannerCore = (function () {
       function keep(t){
         if(t.day!==D.date)return true;
         const code=(series(db)[t.id]?.historyId||t.id).split('repeat:publish-')[1]
-          || (/^альбина\s*[·:]?\s*публикаци[ия]$/i.test(t.title.trim())?'albina':
+          || (/^альбин[ае]\s*[·:]?\s*(?:публикаци[ия]|(?:1\s*)?рилс\s*\/\s*карусель)$/i.test(t.title.trim())?'albina':
               sameDashPost(t)&&(t.time===codes.get('dashu')?.time||t.title===codes.get('dashu')?.title)?'dashu':'');
         const slot=codes.get(code);
         if(!slot||slot===t)return true;
