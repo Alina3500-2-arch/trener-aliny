@@ -1646,96 +1646,73 @@ struct ChangeAffirmationIntent: AppIntent {
 private struct AffirmationWidgetView: View {
     let entry: AffirmationEntry
     @Environment(\.widgetFamily) private var family
-    private let rose = China.blue
-    private let ink = Color(red: 0.13, green: 0.11, blue: 0.14)
-    private let faded = Color(red: 0.60, green: 0.58, blue: 0.63)
     private var isLarge: Bool { family == .systemLarge }
     private var count: Int { max(1, entry.affirmations.count) }
     private var quote: String { entry.affirmations.indices.contains(entry.index) ? entry.affirmations[entry.index] : "Сегодня я выбираю действовать." }
 
-    // The whole card flips to the next affirmation; only the small back arrow goes back.
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Button(intent: ChangeAffirmationIntent(direction: 1)) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "sparkle")
-                            .font(.system(size: 10, weight: .bold))
-                        Text("АФФИРМАЦИЯ ДНЯ")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .tracking(1.2)
-                        Spacer(minLength: 4)
+        GeometryReader { geo in
+            let scale = min(geo.size.width / 346, geo.size.height / 162)
+            VStack(spacing: 0) {
+                HStack(spacing: 2 * scale) {
+                    Button(intent: ChangeAffirmationIntent(direction: 1)) {
+                        DiaryArt("pinkTitle", 198 * scale, 45 * scale)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                    .accessibilityLabel("Следующая аффирмация")
+                    arrow(-1, scale)
+                    arrow(1, scale)
+                }
+                Button(intent: ChangeAffirmationIntent(direction: 1)) {
+                    VStack(spacing: 2) {
+                        Text(quote)
+                            .font(.custom("Montserrat-Bold", fixedSize: (isLarge ? 26 : 20) * scale))
+                            .tracking(-0.65 * scale)
+                            .lineLimit(isLarge ? 9 : 4)
+                            .minimumScaleFactor(0.56)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        HStack(spacing: 4 * scale) {
+                            ForEach(0..<min(count, 12), id: \.self) { i in
+                                let active = i == entry.index % 12
+                                Capsule()
+                                    .fill(Color.white.opacity(active ? 1 : 0.36))
+                                    .frame(width: (active ? 21 : 5) * scale, height: 5 * scale)
+                                    .shadow(color: .white.opacity(active ? 0.9 : 0), radius: 4)
+                            }
+                            Spacer(minLength: 4)
+                            Text("\(entry.index + 1) из \(count)")
+                                .font(.custom("Rubik-Regular", fixedSize: 12 * scale))
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                arrow("chevron.left", direction: -1)
-                arrow("chevron.right", direction: 1)
             }
-            .foregroundStyle(rose)
-            .padding(.horizontal, 18)
-            .padding(.top, 12)
-
-            Button(intent: ChangeAffirmationIntent(direction: 1)) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Spacer(minLength: 6)
-                    ZStack(alignment: .topLeading) {
-                        Text("“")
-                            .font(.system(size: isLarge ? 74 : 54, weight: .bold, design: .serif))
-                            .foregroundStyle(rose.opacity(0.18))
-                            .offset(x: -4, y: isLarge ? -26 : -20)
-                        Text(quote)
-                            .font(.system(size: isLarge ? 24 : 18, weight: .regular, design: .serif))
-                            .foregroundStyle(ink)
-                            .lineSpacing(2)
-                            .lineLimit(isLarge ? 9 : 4)
-                            .minimumScaleFactor(0.62)
-                            .padding(.leading, isLarge ? 16 : 12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    Spacer(minLength: 6)
-                    HStack(spacing: 4) {
-                        ForEach(0..<min(count, 12), id: \.self) { i in
-                            Capsule()
-                                .fill(i == entry.index % 12 ? rose : Color(red: 0.88, green: 0.86, blue: 0.89))
-                                .frame(width: i == entry.index % 12 ? 14 : 5, height: 5)
-                        }
-                        Spacer(minLength: 4)
-                        Text("\(entry.index + 1) из \(count)")
-                            .font(.system(size: 11).monospacedDigit())
-                            .foregroundStyle(faded)
-                    }
-                }
-                .padding(.horizontal, 18)
-                .padding(.bottom, 16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .contentShape(Rectangle())
-            }
+            .foregroundStyle(.white)
             .buttonStyle(.plain)
+            .padding(.horizontal, 17 * scale)
+            .padding(.top, (isLarge ? 14 : 8) * scale)
+            .padding(.bottom, 13 * scale)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(for: .widget) {
-            ZStack {
-                Color.white
-                RadialGradient(colors: [Color(red: 1.0, green: 0.86, blue: 0.91).opacity(0.75), .clear],
-                               center: .bottomTrailing, startRadius: 0, endRadius: 230)
-                RadialGradient(colors: [Color(red: 0.93, green: 0.90, blue: 1.0).opacity(0.7), .clear],
-                               center: .topLeading, startRadius: 0, endRadius: 190)
+            if let path = Bundle.main.path(forResource: isLarge ? "pinkTall" : "pinkBase", ofType: "png", inDirectory: "Diary"),
+               let image = UIImage(contentsOfFile: path) {
+                Image(uiImage: image).resizable()
+            } else {
+                Color(red: 0.95, green: 0.03, blue: 0.43)
             }
         }
     }
 
-    private func arrow(_ symbol: String, direction: Int) -> some View {
+    private func arrow(_ direction: Int, _ scale: CGFloat) -> some View {
         Button(intent: ChangeAffirmationIntent(direction: direction)) {
-            Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(ink.opacity(0.65))
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(Color.white.opacity(0.85)))
-                .overlay(Circle().strokeBorder(Color(red: 0.90, green: 0.88, blue: 0.91), lineWidth: 0.8))
+            DiaryArt(direction < 0 ? "pinkBack" : "pinkNext", 36 * scale, 40 * scale)
+                .frame(height: 45 * scale)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .accessibilityLabel(direction < 0 ? "Назад" : "Вперёд")
     }
 }
 
