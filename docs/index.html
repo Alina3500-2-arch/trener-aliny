@@ -127,7 +127,7 @@ html,body{background:linear-gradient(#fff,#fff6f9) fixed}
 .field{border-radius:12px;background:#f7f2f4;border-color:transparent}
 </style>
 <script src="december-plan.js"></script><script src="publication-check.js?v=7"></script><script src="planner-core.js?v=pub9"></script>
-<link rel="stylesheet" href="diary/style.css?v=1"><link rel="stylesheet" href="diary/controls.css?v=4"><script src="diary/icons.js"></script><script src="diary/ui.js"></script><div id="app"></div>
+<link rel="stylesheet" href="diary/style.css?v=1"><link rel="stylesheet" href="diary/controls.css?v=5"><script src="diary/icons.js"></script><script src="diary/ui.js"></script><div id="app"></div>
 <div id="tabbar"></div>
 <div id="modals"></div>
 <script>
@@ -934,15 +934,15 @@ function renderToday(){
   var visibleMeals=MEAL_TYPES.filter(function(m){ return !m.optional||todayLocal.extraMeals.includes(m.key)||meals.some(function(x){return x.type===m.key;}); });
   var hiddenOptional=MEAL_TYPES.filter(function(m){ return m.optional&&!todayLocal.extraMeals.includes(m.key)&&!meals.some(function(x){return x.type===m.key;}); });
   const goal=state.goal;
-  const target=goal?.startWeight!=null && goal.targetDeltaKg!=null ? r1(Number(goal.startWeight)+Number(goal.targetDeltaKg)) : null;
+  const target=weightTarget(goal);
   const losing=goal?.targetDeltaKg<0;
   const remaining=target==null||weightKg==null ? null : r1((losing?1:-1)*(weightKg-target));
   const kg=n=>n==null?'—':Number(n).toLocaleString('ru-RU',{maximumFractionDigits:1})+' кг';
-  const goalBar=`<aside class="diWeight" aria-label="Вес">
+  const goalBar=`<button type="button" class="diWeight" onclick="openSettings()" aria-label="Изменить текущий и целевой вес">
     <div>Цель<b>${kg(target)}</b></div>
     <div>Сейчас<b>${kg(weightKg)}</b></div>
     <div>${remaining!=null&&remaining<=0?'Результат':target==null||losing?'Осталось':'Набрать'}<b>${remaining!=null&&remaining<=0?'Достигнута':kg(remaining)}</b></div>
-  </aside>`;
+  </button>`;
   function macro(label,key){
     const value=Math.round(eaten[key]),target=Math.round(mt[key]),pct=target?Math.round(value/target*100):0;
     return `<div><div class="diTank"><i style="height:${Math.min(100,pct)}%"></i><b style="color:${pct>=42?'white':'#df0060'}!important">${pct}%</b></div>${label}<div class="diGrams">${value} <small>/ ${target} г</small></div></div>`;
@@ -1881,6 +1881,25 @@ function renderProgress(){
 function progressWeightSave(){ var kg=parseFloat(String(progressLocal.val).replace(',','.')); if(!kg||kg<20||kg>400) return; addWeight(Number(kg.toFixed(1))); progressLocal.val=''; commit(); }
 
 /* ===== SETTINGS SCREEN ===== */
+function weightTarget(goal){
+  return goal?.startWeight!=null && goal.targetDeltaKg!=null ? r1(Number(goal.startWeight)+Number(goal.targetDeltaKg)) : null;
+}
+function saveWeightSettings(){
+  const form=document.getElementById('weightForm');
+  const read=id=>Number(form.elements[id].value.trim().replace(',','.'));
+  const current=read('currentKg'), target=read('targetKg'), previous=weightTarget(state.goal);
+  const hasTarget=previous!=null||form.elements.targetKg.value.trim()!=='';
+  const valid=n=>n>=30&&n<=400;
+  if(!valid(current)||(hasTarget&&!valid(target))) return alert('Укажи вес от 30 до 400 кг.');
+  const days=state.goal?.periodDays||read('duration');
+  if(hasTarget&&(!Number.isInteger(days)||days<1)) return alert('Укажи срок цели в днях.');
+  if(hasTarget&&r1(target)!==previous){
+    state.goal={startDate:todayStr(),startWeight:r1(current),targetDeltaKg:r1(r1(target)-r1(current)),periodDays:days};
+  }
+  addWeight(r1(current));
+  commitNoRender();
+  setTab(ui.settingsFrom||'today');
+}
 function renderSettings(){
   var p=state.profile||{}; var goal=state.goal;
   var h='<div style="background:#ffffff;padding:6px 16px 12px;border-radius:0 0 22px 22px;color:#fff">'+
@@ -1888,6 +1907,16 @@ function renderSettings(){
     (p.name?'<div style="font-size:13px;color:#C88CA3;font-weight:700;text-align:center;margin-top:2px">'+esc(p.name)+'</div>':'')+
   '</div>';
   h+='<div class="body-pad">';
+  const fmtKg=n=>n==null?'':String(r1(n)).replace('.',',');
+  h+=`<form id="weightForm" class="card" onsubmit="event.preventDefault();saveWeightSettings()">
+    <strong>Параметры веса</strong>
+    <div class="row g8 mt12">
+      <label>Сейчас, кг<input class="field" name="currentKg" inputmode="decimal" required value="${fmtKg(latestWeight(state))}"></label>
+      <label>Цель, кг<input class="field" name="targetKg" inputmode="decimal" value="${fmtKg(weightTarget(goal))}"></label>
+    </div>
+    ${goal?.periodDays?'':'<label>Срок цели, дней<input class="field" name="duration" inputmode="numeric"></label>'}
+    <button class="btn mt12" type="submit">Сохранить вес</button>
+  </form>`;
   // Profile
   h+='<div class="card"><div style="font-size:15px;font-weight:800;margin-bottom:10px">Профиль</div>'+
     '<div class="row g8 mt8">'+
@@ -1906,7 +1935,7 @@ function renderSettings(){
     '<button class="btn mt12" onclick="settingsSaveProfile()">Сохранить профиль</button></div>';
   // Manual calorie target
   h+='<div class="card"><div style="font-size:15px;font-weight:800;margin-bottom:6px">Цель калорий на день</div>'+
-    '<p class="muted">Эта цифра используется в дневнике, советах, графиках и виджете.</p>'+
+    '<p class="muted">Эта цифра используется в дневнике, графиках и виджете.</p>'+
     '<div class="row g8 mt8" style="align-items:flex-end"><div style="flex:1"><label class="flabel">Ккал в день</label>'+
     '<input class="field" id="settings-kcal-target" inputmode="numeric" value="'+dailyTarget(state)+'"></div>'+
     '<button class="btn" style="width:auto;padding:12px 18px" onclick="settingsSaveKcalTarget()">Сохранить</button></div>'+
