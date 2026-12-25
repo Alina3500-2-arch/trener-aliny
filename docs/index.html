@@ -127,7 +127,7 @@ html,body{background:linear-gradient(#fff,#fff6f9) fixed}
 .field{border-radius:12px;background:#f7f2f4;border-color:transparent}
 </style>
 <script src="december-plan.js"></script><script src="publication-check.js?v=7"></script><script src="planner-core.js?v=pub9"></script>
-<link rel="stylesheet" href="diary/style.css?v=1"><script src="diary/icons.js"></script><script src="diary/ui.js"></script><div id="app"></div>
+<link rel="stylesheet" href="diary/style.css?v=1"><link rel="stylesheet" href="diary/controls.css?v=3"><script src="diary/icons.js"></script><script src="diary/ui.js"></script><div id="app"></div>
 <div id="tabbar"></div>
 <div id="modals"></div>
 <script>
@@ -670,7 +670,7 @@ function setTab(t,keepDeepLink){
   if(!keepDeepLink&&location.search.indexOf('open=')>=0){
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
   }
-  ui.tab=t==='result'?'goals':t; window.scrollTo(0,0); render();
+  ui.tab=t==='result'?'goals':t; window.scrollTo(0,0); document.getElementById('app').scrollTop=0; render();
 }
 function tabIcon(key){
   const icon={routine:'calendar',tasks:'checklist',goals:'target',projects:'folder',today:'apple',workout:'gym',notes:'journal'}[key];
@@ -756,13 +756,13 @@ function render(){
     if(!state.onboarded){ app.innerHTML=renderOnboarding(); renderTabBar(); renderModals(); return; }
     var html='';
     if(ui.tab==='today') html=renderToday();
-    else if(ui.tab==='workout') html='<iframe title="Тренировочный дневник" src="workout-diary.html?v=diary1" id="workout-frame" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;display:block;background:#ffffff"></iframe>';
+    else if(ui.tab==='workout') html='<iframe title="Тренировочный дневник" src="workout-diary.html?v=diary3" id="workout-frame" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;display:block;background:#ffffff"></iframe>';
     else if(ui.tab==='activity') html=renderActivity();
-    else if(ui.tab==='progress') html='<div style="padding:calc(var(--sat) + 18px) 12px 0"><button onclick="setTab(\'today\')" style="background:#f2dce5;color:#915c77;border:0;border-radius:12px;padding:10px 15px;font-weight:700">‹ Питание</button></div>'+renderProgress();
+    else if(ui.tab==='progress') html='<div style="padding:18px 12px 0"><button onclick="setTab(\'today\')" style="background:#f2dce5;color:#915c77;border:0;border-radius:12px;padding:10px 15px;font-weight:700">‹ Питание</button></div>'+renderProgress();
     else if(ui.tab==='settings') html=renderSettings();
-    else if(ui.tab==='routine') html='<iframe title="Привычки" src="routine.html?v=diary1" id="routine-frame" loading="eager"></iframe>';
-    else if(ui.tab==='goals') html='<iframe title="Цели" src="goals-projects.html?v=diary2&view=goals" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
-    else if(ui.tab==='projects') html='<iframe title="Проекты" src="goals-projects.html?v=diary2&view=projects" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
+    else if(ui.tab==='routine') html='<iframe title="Привычки" src="routine.html?v=diary3" id="routine-frame" loading="eager"></iframe>';
+    else if(ui.tab==='goals') html='<iframe title="Цели" src="goals-projects.html?v=diary3&view=goals" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
+    else if(ui.tab==='projects') html='<iframe title="Проекты" src="goals-projects.html?v=diary3&view=projects" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
     else if(ui.tab==='tasks') {
       var currentQuery=new URLSearchParams(location.search);
       var tasksQuery=new URLSearchParams({v:"2"});
@@ -771,9 +771,9 @@ function render(){
         if(currentQuery.get("voice")==="1")tasksQuery.set("voice","1");
         if(currentQuery.get("view")==="day")tasksQuery.set("view","day");
       }
-      html='<iframe title="Планер" src="tasks.html?pub10&'+tasksQuery.toString().replace(/&/g,"&amp;")+'" id="tasks-frame" loading="eager"></iframe>';
+      html='<iframe title="Планер" src="tasks.html?pub11&'+tasksQuery.toString().replace(/&/g,"&amp;")+'" id="tasks-frame" loading="eager"></iframe>';
     }
-    else if(ui.tab==='notes') html='<iframe title="Заметки" src="notes.html?v=diary1" id="notes-frame" loading="eager"></iframe>';
+    else if(ui.tab==='notes') html='<iframe title="Заметки" src="notes.html?v=diary3" id="notes-frame" loading="eager"></iframe>';
     else if(ui.tab==='result') html='<iframe title="Режим результата" src="result.html" id="result-frame" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;display:block;background:#ffffff"></iframe>';
     app.innerHTML=html;
     renderTabBar();
@@ -783,7 +783,7 @@ function render(){
     if(ui.tab==='workout') {/* Дневник сам управляет таймером и подтверждением фото. */}
     setTimeout(checkMealDecisionPrompt,80);
   }catch(e){
-    document.getElementById('app').innerHTML='<div id="app-error"><h2 class="h2">Ой, что-то сломалось</h2><p class="muted">'+esc(e&&e.message||e)+'</p><button class="btn mt16" onclick="location.reload()">Обновить</button></div>';
+    document.getElementById('app').innerHTML='<div id="app-error"><h2 class="h2">Ой, что-то сломалось</h2><p class="muted">'+esc(e&&e.message||e)+'</p><button class="btn mt16 diRefresh" onclick="location.reload()">'+diaryArt('refresh',20)+' Обновить</button></div>';
     console.error(e);
   }
 }
@@ -986,7 +986,7 @@ function renderToday(){
     <div class="diBetween"><strong>Меню дня</strong><button class="diLink" onclick="openSmartDay()">${diaryArt('mic',21)} Голосом</button></div>`;
   visibleMeals.forEach(function(m){
     const items=meals.filter(x=>x.type===m.key),sum=Math.round(items.reduce((a,x)=>a+(x.kcal||0),0));
-    h+=`<button class="diMeal" onclick="openMealSheet('${m.key}')"><small>${esc(items.at(-1)?.time||m.time)}</small><i class="${items.length?'full':''}"></i><span>${m.label}<small>${items.length?esc(items.map(x=>x.name||x.title||'Блюдо').join(', ')):'Добавить блюдо'}</small></span>${items.length?'<b>'+sum+'<small>ккал</small></b>':diaryPlus()}</button>`;
+    h+=`<button class="diMeal" onclick="openMealSheet('${m.key}')"><small>${esc(items.at(-1)?.time||m.time)}</small><i class="${items.length?'full':''}"></i><span>${m.label}<small>${items.length?esc(items.map(x=>x.name||x.title||'Блюдо').join(', ')):'Добавить блюдо'}</small></span>${items.length?'<b>'+sum+'<small>ккал</small></b>':'<span class="diPlus">'+diaryArt('mealPlus',26)+'</span>'}</button>`;
   });
   if(hiddenOptional.length)h+=`<button class="diLink diExtra" onclick="addExtraMeal('${hiddenOptional[0].key}')">＋　Добавить перекус</button>`;
   h+='<div><details><summary class="diSoft">Совет тренера и цель</summary>';
@@ -1002,7 +1002,7 @@ function renderToday(){
     h+='<div style="flex:.75;min-width:0;display:flex;flex-direction:column;text-align:left;border-radius:16px;border:1px solid var(--primaryDim);background:linear-gradient(160deg,#FFF9FB,#F6E8EE);padding:9px">'+
       '<div style="display:flex;align-items:center;gap:5px;margin-bottom:4px"><div style="font-size:13px">🌸</div><div style="color:var(--primary);font-size:11px;font-weight:800">Совет тренера</div>'+(todayLocal.tipLoading?'<span class="spin" style="width:9px;height:9px;margin:0 0 0 2px;border-width:1.5px"></span>':'')+'</div>'+
       '<div style="color:var(--text);font-size:11px;line-height:14px">'+esc(todayLocal.aiTip||advice).replace(/[🔥💪]/g,'').replace(/\s{2,}/g,' ')+'</div>'+
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"><button onclick="askAlina(true)" style="border:1px solid rgba(243,137,178,.35);border-radius:999px;padding:4px 9px;color:#d24f86;font-size:10px;font-weight:800;background:rgba(243,137,178,.10)">Обновить</button><img src="img/trainer.png" style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid var(--primary);box-shadow:0 0 8px rgba(243,137,178,.6)"></div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"><button class="diRefresh" onclick="askAlina(true)">'+diaryArt('refresh',20)+' Обновить</button><img src="img/trainer.png" style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid var(--primary);box-shadow:0 0 8px rgba(243,137,178,.6)"></div>'+
       '</div>';
   }
   h+=goalBar+'</details></div></div>';
@@ -1117,12 +1117,14 @@ function mealDecisionSnooze(){
 function mealDecisionSkipDay(){ state.mealReminderSkips=state.mealReminderSkips||{};state.mealReminderSkips[todayStr()]=true;ui.mealDecision=null;commit(); }
 
 /* ===== MEAL SHEET ===== */
+diaryStroke('gallery','28 28','M3 5L24 4L25 22L4 24Z M4 19L10 13L15 17L20 11L25 16 M12 9A2 2 0 1 1 8 9A2 2 0 1 1 12 9');
+diaryStroke('mealPlus','32 32','M5 18Q14 15 27 14M20 4Q16 14 12 28M6 17L25 14M19 6L13 27');
 function openMealSheet(key){ ui.mealSheet=key; renderModals(); }
 function renderMealSheet(){
   var m=MEAL_TYPES.find(function(x){return x.key===ui.mealSheet;});
   var items=todayMeals(state,ui.viewDate).filter(function(x){return x.type===ui.mealSheet;});
   var totals=items.reduce(function(a,x){a.kcal+=Number(x.kcal)||0;a.protein+=Number(x.protein)||0;a.fat+=Number(x.fat)||0;a.carbs+=Number(x.carbs)||0;return a;},{kcal:0,protein:0,fat:0,carbs:0});
-  var h='<div class="overlay center" onclick="if(event.target===this){ui.mealSheet=null;renderModals();}"><div class="dialog">'+
+  var h='<div class="overlay center diMealOverlay" onclick="if(event.target===this){ui.mealSheet=null;renderModals();}"><div class="dialog">'+
     '<div class="mhead"><div style="font-size:18px;font-weight:800;display:flex;align-items:center;gap:7px">'+mealIconSVG(m.key)+esc(m.label)+'</div><button class="closeX" onclick="ui.mealSheet=null;renderModals()">✕</button></div>';
   if(items.length){
     h+='<div style="margin-bottom:9px">';
@@ -1138,15 +1140,15 @@ function renderMealSheet(){
           (grams?'<span>'+grams+' г</span>':'')+(x.time?'<span>'+esc(x.time)+'</span>':'')+
           '<span style="margin-left:auto">Б '+r1(x.protein)+' · Ж '+r1(x.fat)+' · У '+r1(x.carbs)+' г</span></div></div></div>';
     });
-    h+='<div style="background:linear-gradient(145deg,rgba(160,55,96,.42),rgba(41,30,67,.7));border:1px solid rgba(243,137,178,.38);border-radius:15px;padding:11px 12px;margin-top:8px">'+
-      '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;font-weight:900">Итого — '+esc(m.label.toLowerCase())+'</span><span style="color:#f7b1cc;font-size:17px;font-weight:900">'+Math.round(totals.kcal)+' ккал</span></div>'+
+    h+='<div style="background:#fff1f7;border:0;border-radius:15px;padding:11px 12px;margin-top:8px">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;font-weight:900">Итого — '+esc(m.label.toLowerCase())+'</span><span style="color:#eb0066;font-size:17px;font-weight:900">'+Math.round(totals.kcal)+' ккал</span></div>'+
       '<div style="font-size:12px;color:var(--text);margin-top:5px">Белки '+r1(totals.protein)+' г · Жиры '+r1(totals.fat)+' г · Углеводы '+r1(totals.carbs)+' г</div></div></div>';
-  } else { h+='<p class="muted" style="margin-bottom:8px">Пока пусто. Добавь, что съела:</p>'; }
-  h+='<div class="row g8">'+
-    '<button style="flex:1;padding:12px 0;border-radius:16px;background:var(--cardAlt);border:1px solid var(--line);text-align:center" onclick="mealSheetVoice()"><div style="font-size:22px">🎤</div><div style="font-size:13px;font-weight:700">Голос</div></button>'+
-    '<button style="flex:1;padding:12px 0;border-radius:16px;background:var(--cardAlt);border:1px solid var(--line);text-align:center" onclick="mealSheetManual()"><div style="font-size:22px">＋</div><div style="font-size:13px;font-weight:700">Вручную</div></button>'+
-    '<button style="flex:1;padding:12px 0;border-radius:16px;background:var(--cardAlt);border:1px solid var(--line);text-align:center" onclick="mealSheetPhoto()"><div style="font-size:22px">📸</div><div style="font-size:13px;font-weight:700">Фото</div></button>'+
-  '</div></div></div>';
+  } else { h+='<p class="muted" style="margin-bottom:8px">Как добавить блюдо?</p>'; }
+  h+=`<div class="diChoices">
+    <button onclick="mealSheetVoice()">${diaryArt('mic',30)}Голос</button>
+    <button onclick="mealSheetManual()">${diaryArt('edit',30)}Вручную</button>
+    <button onclick="mealSheetPhoto()">${diaryArt('camera',30)}Фото</button>
+  </div></div></div>`;
   return h;
 }
 var mealSwipe={el:null,startX:0,startY:0,dx:0,moved:false,dragging:false};
@@ -1400,8 +1402,8 @@ function saPhaseHtml(){
   }
   if(s.phase==='idle'){
     return '<p class="muted">'+(s.dayMode?'Проговори весь день сразу: «на завтрак…, на обед…, на ужин…».':'Нажми и скажи свободно, что съела.')+'</p>'+
-      '<button style="width:100%;padding:20px;border-radius:22px;background:var(--cardAlt);border:2px solid var(--primaryDim);text-align:center;margin:12px 0" onclick="startRec()"><div style="font-size:40px">🎤</div><div style="font-size:15px;font-weight:600">'+(s.errorMsg?'Перезаписать':'Нажми и говори')+'</div></button>'+
-      (!s.dayMode?'<div class="row g8"><button style="flex:1;padding:11px;border-radius:16px;background:var(--cardAlt);border:1px solid var(--line);font-size:13px;font-weight:700" onclick="takePhoto(\'camera\')">📸 Камера</button><button style="flex:1;padding:11px;border-radius:16px;background:var(--cardAlt);border:1px solid var(--line);font-size:13px;font-weight:700" onclick="takePhoto(\'library\')">▧ Из Фото</button></div>':'')+
+      '<button style="width:100%;padding:20px;border-radius:22px;background:var(--cardAlt);border:2px solid var(--primaryDim);text-align:center;margin:12px 0" onclick="startRec()"><div>'+diaryArt('mic',38)+'</div><div style="font-size:15px;font-weight:600">'+(s.errorMsg?'Перезаписать':'Нажми и говори')+'</div></button>'+
+      (!s.dayMode?'<div class="row g8"><button style="flex:1;padding:11px;border-radius:16px;background:var(--cardAlt);border:1px solid var(--line);font-size:13px;font-weight:700" onclick="takePhoto(\'camera\')">'+diaryArt('camera',22)+' Камера</button><button style="flex:1;padding:11px;border-radius:16px;background:var(--cardAlt);border:1px solid var(--line);font-size:13px;font-weight:700" onclick="takePhoto(\'library\')">'+diaryArt('gallery',22)+' Из Фото</button></div>':'')+
       '<p class="muted" style="text-align:center;margin:8px 0">или напиши</p>'+
       '<input class="field" id="sa-text" placeholder="'+(s.dayMode?'напр. завтрак — овсянка, обед — курица с рисом':'напр. омлет из 2 яиц и кофе')+'" value="'+esc(s.textInput)+'" oninput="ui.smart.textInput=this.value">'+
       '<button class="btn ghost mt8" onclick="saGoDraft()">Дальше</button>';
@@ -1410,13 +1412,13 @@ function saPhaseHtml(){
     return '<div class="qBox"><div style="font-size:16px;line-height:22px">🌸 Вот что я поняла. Проверь и поправь — что и сколько грамм.</div></div>'+
       '<textarea class="field" id="sa-draft" style="min-height:90px" oninput="ui.smart.draftText=this.value;enableIf(\'sa-draft-btn\',!!ui.smart.draftText.trim())">'+esc(s.draftText)+'</textarea>'+
       '<p class="muted mt8">Граммы можно поправить и на следующем шаге.</p>'+
-      '<div class="row g8 mt16"><button class="btn ghost" style="flex:1" onclick="startRec()">🎤 Заново</button><button class="btn" id="sa-draft-btn" style="flex:1" onclick="saConfirmDraft()" '+(s.draftText.trim()?'':'disabled')+'>Посчитать →</button></div>';
+      '<div class="row g8 mt16"><button class="btn ghost" style="flex:1" onclick="startRec()">'+diaryArt('mic',20)+' Заново</button><button class="btn" id="sa-draft-btn" style="flex:1" onclick="saConfirmDraft()" '+(s.draftText.trim()?'':'disabled')+'>Посчитать →</button></div>';
   }
   if(s.phase==='recording'){
     return '<div style="text-align:center;padding:12px 0"><div style="display:flex;justify-content:center;gap:5px;height:34px;align-items:center;margin-bottom:8px">'+
       [0,1,2,3,4].map(function(i){return '<div class="eqbar" style="animation-delay:'+(i*0.1)+'s"></div>';}).join('')+'</div>'+
       '<div id="sa-timer" style="font-size:28px;font-weight:800">0:00</div><div class="muted" style="margin:2px 0 12px">Слушаю… говори</div>'+
-      '<button style="background:var(--danger);color:#fff;font-weight:800;padding:12px 28px;border-radius:999px" onclick="stopAndProcess()">⏹  Остановить</button></div>';
+      '<button class="diStop" onclick="stopAndProcess()"><i></i>Остановить</button></div>';
   }
   if(s.phase==='choosingPhoto'){ return '<div style="text-align:center;padding:24px"><div class="spin"></div><p class="muted">Жду фотографию…</p></div>'; }
   if(s.phase==='processing'){
@@ -1483,7 +1485,7 @@ function saPhaseHtml(){
 }
 function renderSmartAdd(){
   var s=ui.smart;
-  var title=s.dayMode?'🎤 Весь день голосом':((SA_MEAL_TYPES.find(function(m){return m.key===s.mealType;})||{}).label||'Приём пищи');
+  var title=s.dayMode?diaryArt('mic',26)+' Весь день голосом':((SA_MEAL_TYPES.find(function(m){return m.key===s.mealType;})||{}).label||'Приём пищи');
   var h='<div class="overlay center"><div class="dialog">'+
     '<div class="mhead"><h2 class="h2" style="margin:0">'+title+'</h2><button class="closeX" onclick="saClose()">✕</button></div>'+
     saPhaseHtml()+
@@ -1825,7 +1827,7 @@ function renderActivity(){
   var actBurn=todayActs.reduce(function(s,a){return s+(a.kcal||0);},0);
   var wkBurn=todayWks.reduce(function(s,w){return s+workoutKcal(w,weightKg);},0);
   var totalBurn=Math.round(actBurn+wkBurn);
-  var h='<div style="background:#ffffff;padding:calc(6px + var(--sat)) 16px 12px;border-radius:0 0 22px 22px;color:#fff">'+
+  var h='<div style="background:#ffffff;padding:6px 16px 12px;border-radius:0 0 22px 22px;color:#fff">'+
     '<div style="font-size:17px;font-weight:800;text-align:center">Нагрузка</div>'+
     '<div style="font-size:13px;color:#C88CA3;font-weight:700;text-align:center;margin-top:2px">за сегодня</div>'+
     (totalBurn>0?
@@ -1884,7 +1886,7 @@ function renderProgress(){
   var weights=state.weights||[]; var current=latestWeight(state);
   var goal=state.goal; var startW=goal&&goal.startWeight!=null?goal.startWeight:(weights[0]?weights[0].kg:null);
   var changed=current!=null&&startW!=null?current-startW:null;
-  var h='<div style="background:#ffffff;padding:calc(6px + var(--sat)) 16px 12px;border-radius:0 0 22px 22px;color:#fff">'+
+  var h='<div style="background:#ffffff;padding:6px 16px 12px;border-radius:0 0 22px 22px;color:#fff">'+
     '<div style="font-size:17px;font-weight:800;text-align:center">Прогресс</div>'+
     '<div style="display:flex;justify-content:space-around;margin-top:10px">'+
     '<div style="text-align:center"><div style="font-size:30px;font-weight:900">'+(current!=null?current:'—')+'</div><div style="font-size:11px;color:rgba(255,255,255,.5);font-weight:700">кг сейчас</div></div>'+
@@ -1969,7 +1971,7 @@ function progressWeightSave(){ var kg=parseFloat(String(progressLocal.val).repla
 /* ===== SETTINGS SCREEN ===== */
 function renderSettings(){
   var p=state.profile||{}; var goal=state.goal;
-  var h='<div style="background:#ffffff;padding:calc(6px + var(--sat)) 16px 12px;border-radius:0 0 22px 22px;color:#fff">'+
+  var h='<div style="background:#ffffff;padding:6px 16px 12px;border-radius:0 0 22px 22px;color:#fff">'+
     '<div style="position:relative;display:flex;align-items:center;justify-content:center;min-height:40px"><button onclick="setTab(ui.settingsFrom||\'workout\')" style="position:absolute;left:0;background:#fff;border:1px solid #ececf0;color:#1c1c1e;border-radius:12px;padding:8px 13px;font-weight:600">‹ Назад</button><div style="font-size:17px;font-weight:700;color:#1c1c1e">Настройки</div></div>'+
     (p.name?'<div style="font-size:13px;color:#C88CA3;font-weight:700;text-align:center;margin-top:2px">'+esc(p.name)+'</div>':'')+
   '</div>';

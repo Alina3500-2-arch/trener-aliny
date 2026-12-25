@@ -1,0 +1,98 @@
+/* One scroll surface inside the iOS safe area. Nested pages scroll independently. */
+html:has(#app[class^="screen-"]),body:has(#app[class^="screen-"]){height:100%;overflow:hidden;overscroll-behavior:none}
+:root{--di-top:var(--sat,env(safe-area-inset-top,0px));--di-bottom:calc(62px + var(--sab,env(safe-area-inset-bottom,0px)));--di-action:linear-gradient(115deg,#ff0065,#ff4099)}
+html.keyboard-open{--di-bottom:0px}
+body #app[class^="screen-"]{
+ position:fixed;left:0;right:0;top:calc(var(--di-top) + var(--vvo,0px));
+ height:calc(var(--vvh,100dvh) - var(--di-top) - var(--di-bottom))!important;
+ min-height:0!important;padding:0!important;overflow:auto;overscroll-behavior:contain;
+}
+body #app[class^="screen-"]:has(>iframe){overflow:hidden}
+body #app[class^="screen-"]>iframe{position:static!important;display:block;width:100%!important;height:100%!important;min-height:0!important;margin:0;border:0}
+#modals .overlay{box-sizing:border-box;padding-top:calc(var(--di-top) + 10px)!important;padding-bottom:calc(var(--sab,0px) + 10px)!important}
+#modals :is(.dialog,.sheet){max-height:calc(var(--vvh,100dvh) - var(--di-top) - var(--sab,0px) - 24px)!important;overflow-y:auto}
+.diHead,.diNotes>header,.diTasks>header,.diRoutine #diHabitsHead{
+ position:sticky!important;top:0;z-index:5;background:white!important;padding-top:8px;
+}
+.diHead:before,.diTasks>header:before,.diNotes>header:before{content:'';position:absolute;inset:-1px 0 0;background:#fff;z-index:-1}
+body.diRoutine .shell:has(#tracker.active),.diRoutine .shell{height:auto!important;overflow:visible!important}
+body.diRoutine .shell,.diPage,body.diNotes,body.diTasks{padding-top:10px}
+.diRoutine #diHabitsHead{margin-top:-8px}
+.diNotes #editor,.diTasks #task-dialog,#modals :is(.dialog,.sheet),.hx,.screen-progress,.screen-settings,.diRoutine #rules,.diRoutine #stats{font:15px/1.4 soft;color:var(--ink);letter-spacing:0}
+#modals .h2,.screen-progress h2,.screen-settings h2,.diRoutine :is(#rules,#stats) h1,.hx h3,.diNotes dialog h2{font:21px/1.25 mb!important;color:var(--ink)!important;letter-spacing:-.7px!important}
+#modals .h2 .diArt{margin-right:5px}
+#modals .muted,.diRoutine .muted,.screen-progress .muted,.screen-settings .muted{color:var(--grey)!important;font:14px/1.45 soft}
+body :is(#modals,.screen-progress,.screen-settings,.screen-activity,.diRoutine,.diTasks,.diNotes,.hx) button{font-family:semi}
+body :is(#modals,.screen-progress,.screen-settings,.screen-activity,.diRoutine,.diTasks,.diNotes,.hx) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea,select){font-family:soft;font-size:16px;border-color:#f0e2e8;border-radius:14px;accent-color:var(--pink)}
+body :is(#modals,.screen-progress,.screen-settings,.diRoutine,.diTasks,.diNotes,.hx) :is(input,textarea,select):focus{outline:2px solid #ff08763d;outline-offset:1px}
+body :is(#modals,.screen-progress,.screen-settings,.screen-activity) button.btn:not(.ghost,.soft,.danger),
+body #app .diRefresh,body #modals .diStop,body.diRoutine :is(.hx-save,.btn.primary,#affirm-add),body.diNotes #editor .primary,body.diTasks #task-dialog .go{
+ background:var(--di-action)!important;color:white!important;border:0!important;border-radius:32px!important;
+ padding:12px 19px;font:14px semi!important;box-shadow:0 4px 12px #ff007620!important;
+}
+body #app button.diRefresh,body #modals .diStop{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px}
+body #app .diRefresh .diArt{color:white}
+body #modals .diStop i{display:block;width:11px;height:11px;background:white;border-radius:3px}
+#modals #sa-timer{font:36px mb!important;letter-spacing:-1px;margin:6px auto}
+#modals .eqbar{background:var(--pink)!important;border-radius:6px!important}
+#modals button.closeX{background:#fff1f7;color:#e00060;border-radius:50%;width:35px;height:35px;font:16px semi}
+body :is(#modals,.screen-progress,.screen-settings,.screen-activity) button:is(.ghost,.soft),body.diTasks :is(.pubPanel button,.month-nav button,.cancel,.repeat-days button),body.diNotes dialog .secondary,body.diRoutine :is(.btn.outline,.hx-add,.hx-cancel){
+ border:0!important;border-radius:28px!important;background:#fff0f6!important;color:#d90059!important;padding:11px 15px;font:14px semi!important;box-shadow:none!important
+}
+.diTasks .pubPanel{margin:8px 0;color:var(--grey);font:13px soft}
+body.diTasks .pubPanel button:first-of-type{background:var(--di-action)!important;color:white!important}
+body.diTasks .pubPanel button:first-of-type:disabled{opacity:.65}
+body.diTasks .pubPanel button,.diTasks .pubPanel input{min-height:36px}
+.diTasks #task-dialog,.diNotes #editor,.diRoutine .hx{background:white;border:0;border-radius:24px;padding:18px}
+.diNotes #editor input,.diNotes #editor textarea,.diNotes #editor select,.diTasks #task-dialog input:not([type=radio],[type=checkbox]){background:#f7f7f9;color:var(--ink);border:1px solid #f1e9ed}
+.diNotes #editor .pin{font:14px soft;color:var(--grey)}
+.diNotes input[type=checkbox],.diTasks input[type=checkbox]{accent-color:var(--pink)}
+.diRoutine :is(#stats,#rules) :is(.whitecard,.stat,.affirm-card){background:white!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;margin:0!important}
+.diRoutine #rules h1{display:flex;align-items:center;gap:9px}
+.diRoutine #rules .affirm-card{display:flex;align-items:flex-start;justify-content:space-between;padding:15px 0!important;gap:8px;border-top:1px solid var(--hair)!important}
+.diRoutine #rules .affirm-num{display:flex;align-items:center;gap:8px;color:#e40063;font:14px semi}
+.diRoutine #rules .affirm-text{flex:1;min-width:0}
+.diRoutine #rules .affirm-text p{margin:7px 0 0;font:16px/1.47 soft;color:var(--ink);overflow-wrap:anywhere}
+.diRoutine #rules .affirm-edit{background:none;border:none;width:36px;min-height:38px;display:grid;place-items:center}
+.diRoutine #rules .affirm-edit .diArt{pointer-events:none}
+.diRoutine #rules #affirm-add{display:block;margin:auto}
+.diRoutine #stats .statstrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.diRoutine #stats .stat{padding:14px 12px!important;background:#fff3f8!important;border-radius:22px!important;text-align:left}
+.diRoutine #stats .statnum{font:26px mb;color:var(--ink);margin:7px 0 3px}
+.diRoutine #stats .statlabel{font:13px soft;color:var(--grey)}
+.diRoutine #stats h2{font:20px mb;letter-spacing:-.5px}
+.diRoutine #stats .tag{font:13px soft;background:none;color:var(--grey)}
+.diWeekStat{padding:13px 0 8px;border-top:1px solid var(--hair)}
+.diWeekStat .diBetween{font:14px soft;color:var(--grey)}
+.diWeekStat strong{font:15px semi;color:var(--ink)}
+.diWeekStat .diBar{height:23px;margin:9px 0}
+.diWeekStat .diBar b{font:12px/23px mb}
+.diRoutine .hx-row{box-shadow:none;border:0;border-bottom:1px solid var(--hair);border-radius:0;background:#fff}
+.diRoutine .hx-days .on,.diRoutine .hx-days button.active{background:var(--pink)!important;color:#fff!important}
+.diRoutine .hx .hx-time{font-size:13px}
+.diRoutine #stats .actionrow{display:flex;gap:10px}
+body.diSession{font:15px soft;background:white;color:var(--ink);padding:10px 20px 90px}
+.diSession header{background:white;padding:6px 0;border-bottom:1px solid var(--hair);display:flex;align-items:center;justify-content:space-between}
+.diSession h1{margin:0}.diSession h2{font:19px mb}
+.diSession .back,.diSession .gear{color:#df0060;background:white;box-shadow:none;border:none}
+.diSession .hero{border:0;background:#fff1f7;color:var(--ink);border-radius:23px;box-shadow:none}
+.diSession .hero *{color:var(--ink)}.diSession .hero .timer{font:30px mb;color:#f5006a}
+.diSession .card{background:white;box-shadow:none;border:0;border-top:1px solid var(--hair);border-radius:0;padding:14px 0}
+.diSession .action,.diSession .pill{background:var(--di-action);color:white;border-radius:30px;font:15px semi;border:0}
+.diSession .thumb{background:none}.diSession .exname{font:15px semi}.diSession .check.ok{background:var(--pink)}
+
+.diMeal .diPlus{background:var(--di-action);color:white}
+.diMeal .diPlus .diArt svg{stroke:white;fill:none;stroke-linecap:round}
+#modals .diMealOverlay .mhead>div{font:22px mb!important;letter-spacing:-.7px}
+.diMealOverlay .mhead svg{color:#ff0876;width:26px;height:26px}
+.diMealOverlay .muted{font:14px soft;color:#686571}
+.diChoices{display:flex;gap:8px;padding-top:6px}
+#modals .diChoices button{flex:1;display:grid;justify-items:center;gap:8px;padding:14px 0;background:#fff3f8;border:0;border-radius:20px;font:14px semi;color:var(--ink)}
+#modals .diChoices button:active{background:#ffdeed}
+.diChoices .diArt{color:#f5006a}
+
+html:has(body.diTasks){overflow-y:auto}
+body.diTasks{overflow:visible}
+#modals button[onclick^="takePhoto"],#modals button[onclick="startRec()"]{background:#fff3f8!important;border:0!important;color:var(--ink);font-family:semi}
+#modals button[onclick^="takePhoto"]{display:flex;align-items:center;justify-content:center;gap:6px}
+#modals button[onclick="startRec()"] .diArt{margin-bottom:5px}
