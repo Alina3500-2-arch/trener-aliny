@@ -903,7 +903,12 @@ private struct DailyTasksProvider: TimelineProvider {
             }
             for i in latest.days.indices {
                 let date = latest.days[i].date
-                let rows = report.days[date] ?? [:]
+                var rows = report.days[date] ?? [:]
+                if rows["slots"] == nil && latest.days[i].tasks.contains(where: {
+                    $0.publicationCode == "slots" || $0.id == "repeat:publish-slots"
+                }) {
+                    rows["slots"] = Row(ok: 0, total: 0, time: "18:00", failed: false)
+                }
                 var tasks = latest.days[i].tasks
                 var positions: [String: Int] = [:]
                 var unique: [DailyTaskItem] = []
@@ -961,7 +966,7 @@ private struct DailyTasksProvider: TimelineProvider {
                     tasks[j].tappable = !verified
                     tasks[j].note = verified ? "Подтверждено" : (done ? "Вручную" : (late ? "Нет подтверждения" : "По плану"))
                     if done { tasks[j].time = nil }
-                    else { tasks[j].time = row.time.isEmpty ? nil : row.time }
+                    else { tasks[j].time = row.time.isEmpty ? (code == "slots" ? "18:00" : nil) : row.time }
                 }
                 latest.days[i].tasks = tasks.filter { $0.publicationCode != nil } + tasks.filter { $0.publicationCode == nil }
             }
@@ -1245,11 +1250,10 @@ private struct DailyTasksWidgetView: View {
         let tasks = day?.tasks ?? []
         let done = tasks.filter(\.done).count
         // No pages: every task of the day is on screen, rows get shorter when the day is busy.
-        let pending = tasks.filter { !$0.done }
-        let fit = fitTasks(pending, height: height)
+        let fit = fitTasks(tasks, height: height)
         let rowHeight = fit.rowHeight
         let visibleTasks = fit.tasks
-        let hidden = pending.count - visibleTasks.count
+        let hidden = tasks.count - visibleTasks.count
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
@@ -1328,7 +1332,8 @@ private struct DailyTasksWidgetView: View {
         let row = min(40, available / CGFloat(ordered.count) - 4)
         if row >= 24 { return (ordered, row) }
         let fits = max(1, Int((available - 16) / 28))
-        return (Array(ordered.prefix(fits)), 24)
+        let priority = ordered.filter { !$0.done } + ordered.filter { $0.done }
+        return (Array(priority.prefix(fits)), 24)
     }
 
     private func plannerSection(_ title: String, tasks: [DailyTaskItem], date: String, rowHeight: CGFloat) -> some View {
@@ -1403,7 +1408,7 @@ private struct DailyTasksWidgetView: View {
     }
 
     private func dayTile(_ day: DailyTaskDay) -> some View {
-        let pending = day.tasks.filter { !$0.done }
+        let entries = day.tasks.filter { !$0.done } + day.tasks.filter { $0.done }
         let isToday = day.date == todayKey
         let isPast = day.date < todayKey
         let number = String(Int(day.date.suffix(2)) ?? 0)
@@ -1423,7 +1428,7 @@ private struct DailyTasksWidgetView: View {
                 }
             }
             .padding(.bottom, 4)
-            if pending.isEmpty {
+            if entries.isEmpty {
                 Spacer(minLength: 0)
                 Text(isPast ? "—" : "пусто")
                     .font(.system(size: 10.5))
@@ -1431,7 +1436,7 @@ private struct DailyTasksWidgetView: View {
                     .frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
             } else {
-                ForEach(Array(pending.prefix(limit))) { task in
+                ForEach(Array(entries.prefix(limit))) { task in
                     if task.tappable == false {
                         row(task)
                     } else {
@@ -1441,8 +1446,8 @@ private struct DailyTasksWidgetView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                if pending.count > limit {
-                    Text("ещё \(pending.count - limit)")
+                if entries.count > limit {
+                    Text("ещё \(entries.count - limit)")
                         .font(.system(size: 9.5))
                         .foregroundStyle(faded)
                         .padding(.leading, 17)

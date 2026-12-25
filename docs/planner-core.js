@@ -47,11 +47,12 @@ window.PlannerCore = (function () {
   function occurrence(rule, day) {
     var code=(rule?.historyId||rule?.id||'').split('repeat:publish-')[1];
     var planned=code&&window.PublicationCheck?.has?.(day,code);
-    if(code&&!planned)return null;
+    var evening = code === 'slots' && day >= '2026-12-25';
+    if(code&&!planned&&!evening)return null;
     if (!rule || day < rule.from || (rule.until && day >= rule.until) || rule.skipped?.[day]) return null;
     if (!planned && !rule.weekdays.includes(parse(day).getDay())) return null;
     var pub=window.PublicationCheck?.summary(rule,day);
-    return { id: rule.id, title: rule.title, time: code ? pub?.time||'' : rule.time, link: rule.link, done: !!pub?.done||!!rule.done?.[day], recurring: true, pub:pub };
+    return { id: rule.id, title: rule.title, time: code ? pub?.time||(evening?'18:00':'') : rule.time, link: rule.link, done: !!pub?.done||!!rule.done?.[day], recurring: true, pub:pub };
   }
 
   function startSeries(db, day, task, weekdays, done) {
