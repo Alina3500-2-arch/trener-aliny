@@ -761,8 +761,8 @@ function render(){
     else if(ui.tab==='progress') html='<div style="padding:calc(var(--sat) + 18px) 12px 0"><button onclick="setTab(\'today\')" style="background:#f2dce5;color:#915c77;border:0;border-radius:12px;padding:10px 15px;font-weight:700">‹ Питание</button></div>'+renderProgress();
     else if(ui.tab==='settings') html=renderSettings();
     else if(ui.tab==='routine') html='<iframe title="Привычки" src="routine.html?v=diary1" id="routine-frame" loading="eager"></iframe>';
-    else if(ui.tab==='goals') html='<iframe title="Цели" src="goals-projects.html?v=diary1&view=goals" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
-    else if(ui.tab==='projects') html='<iframe title="Проекты" src="goals-projects.html?v=diary1&view=projects" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
+    else if(ui.tab==='goals') html='<iframe title="Цели" src="goals-projects.html?v=diary2&view=goals" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
+    else if(ui.tab==='projects') html='<iframe title="Проекты" src="goals-projects.html?v=diary2&view=projects" loading="eager" style="width:100%;height:calc(var(--vvh,100dvh) - 76px);border:0;background:#ffffff"></iframe>';
     else if(ui.tab==='tasks') {
       var currentQuery=new URLSearchParams(location.search);
       var tasksQuery=new URLSearchParams({v:"2"});
