@@ -127,7 +127,7 @@ html,body{background:linear-gradient(#fff,#fff6f9) fixed}
 .field{border-radius:12px;background:#f7f2f4;border-color:transparent}
 </style>
 <script src="december-plan.js"></script><script src="publication-check.js?v=7"></script><script src="planner-core.js?v=pub9"></script>
-<link rel="stylesheet" href="diary/style.css?v=1"><link rel="stylesheet" href="diary/controls.css?v=3"><script src="diary/icons.js"></script><script src="diary/ui.js"></script><div id="app"></div>
+<link rel="stylesheet" href="diary/style.css?v=1"><link rel="stylesheet" href="diary/controls.css?v=4"><script src="diary/icons.js"></script><script src="diary/ui.js"></script><div id="app"></div>
 <div id="tabbar"></div>
 <div id="modals"></div>
 <script>
@@ -352,24 +352,6 @@ function macroHint(eaten,target,advanced){
   if(advanced&&pLeft>25) return {type:'warn',text:'Не хватает белка (~'+Math.round(pLeft)+' г). Добавь курицу, творог, яйца или рыбу.'};
   if(pLeft<=5&&eaten.carbs<=target.carbs*1.1) return {type:'ok',text:'БЖУ в норме — так держать 👍'};
   return null;
-}
-function coachAdvice(st,dateStr){
-  var weightKg=latestWeight(st);
-  var burned=burnedToday(st,dateStr,weightKg);
-  var target=dailyTarget(st)+burned;
-  var eaten=eatenToday(st,dateStr).kcal;
-  var left=Math.round(target-eaten);
-  var hour=new Date().getHours();
-  var meals=todayMeals(st,dateStr);
-  var name=(st.profile&&st.profile.name)||'Алина';
-  if(meals.length===0){ if(hour<11) return 'Доброе утро, '+name+'! Сначала взвесься и запиши вес, потом расскажи, что ела на завтрак.'; return name+', ты сегодня ещё ничего не записала. Расскажи, что уже ела — я посчитаю.'; }
-  if(left<=0) return 'На сегодня норма уже выбрана (перебор '+Math.abs(left)+' ккал). Лучше остановиться: если очень хочется — стакан кефира или вода с лимоном.';
-  if(left<100) return 'Осталось совсем немного — '+left+' ккал. Что-то лёгкое: чай без сахара, огурец или полстакана кефира (~40 ккал).';
-  if(left<250) return 'Осталось '+left+' ккал — на лёгкий перекус: яблоко (~80), кефир (~80) или 100 г творога (~100 ккал).';
-  if(hour>=20&&left<350) return 'До нормы осталось '+left+' ккал, и уже вечер. На ужин что-то лёгкое: творог, кефир или овощи с яйцом.';
-  var meal=hour<12?'обед':hour<17?'полдник':'ужин';
-  var burnPart=burned>0?'Ты сегодня активна (сожгла ~'+burned+' ккал) — можно поесть плотнее. ':'';
-  return burnPart+'Отлично, '+name+'! Осталось '+left+' ккал. На '+meal+' можно нормально поесть — белок (курица/рыба/творог) + овощи, ориентируйся на ~'+Math.round(left*0.8)+' ккал.';
 }
 function buildStrategy(st,targetDeltaKg,periodDays){
   var w=latestWeight(st)||65;
@@ -779,7 +761,7 @@ function render(){
     renderTabBar();
     renderModals();
     if(ui.tab==='routine'){syncPlannerFood();var rf=document.getElementById('routine-frame');if(rf)rf.addEventListener('load',syncPlannerFood)}
-    if(ui.tab==='today') afterTodayRender();
+
     if(ui.tab==='workout') {/* Дневник сам управляет таймером и подтверждением фото. */}
     setTimeout(checkMealDecisionPrompt,80);
   }catch(e){
@@ -900,12 +882,12 @@ function mealIconSVG(key){
   };
   return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:21px;height:21px;fill:none;stroke:#f596bb;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">'+(p[key]||p.lunch)+'</svg>';
 }
-var todayLocal={extraMeals:[],aiTip:null,tipLoading:false,tipKey:null};
-function gotoToday(){ ui.viewDate=todayStr(); todayLocal.aiTip=null; render(); }
+var todayLocal={extraMeals:[]};
+function gotoToday(){ ui.viewDate=todayStr(); render(); }
 function openDateCal(){ ui.dateCal={month:ui.viewDate.slice(0,7)}; renderModals(); }
 function closeDateCal(){ ui.dateCal=null; renderModals(); }
 function dateCalShiftMonth(delta){ var p=ui.dateCal.month.split('-').map(Number); var dt=new Date(p[0],p[1]-1+delta,1); ui.dateCal.month=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'); renderModals(); }
-function dateCalPick(ds){ ui.viewDate=ds; todayLocal.aiTip=null; todayLocal.tipKey=null; ui.dateCal=null; setTab('today'); }
+function dateCalPick(ds){ ui.viewDate=ds; ui.dateCal=null; setTab('today'); }
 function renderDateCal(){
   var p=ui.dateCal.month.split('-').map(Number); var year=p[0], month=p[1];
   var first=new Date(year,month-1,1); var daysInMonth=new Date(year,month,0).getDate();
@@ -943,31 +925,24 @@ function heroMacro(label,v,t,kind){
     '<div style="color:'+signal+';font-size:10px;font-weight:700;margin-top:3px">'+Math.round(v)+' / '+Math.round(t)+' г</div></div>';
 }
 function renderToday(){
-  var today=todayStr(); var date=ui.viewDate; var isToday=date===today;
+  var date=ui.viewDate;
   var baseTarget=dailyTarget(state); var weightKg=latestWeight(state);
   var burned=burnedToday(state,date,weightKg); var budget=baseTarget+burned;
-  var eaten=eatenToday(state,date); var advice=coachAdvice(state,date);
+  var eaten=eatenToday(state,date);
   var meals=todayMeals(state,date); var mt=macroTargets(state);
   var over=eaten.kcal>budget; var overTarget=Math.round(eaten.kcal-budget);
-  var maintenance=calcDailyKcal(state.profile,weightKg,null);
-  var plannedIntake=Math.max(eaten.kcal,budget);
-  var balance=plannedIntake-(maintenance+burned);
-  var predGrams=Math.round((balance/7700)*1000);
   var visibleMeals=MEAL_TYPES.filter(function(m){ return !m.optional||todayLocal.extraMeals.includes(m.key)||meals.some(function(x){return x.type===m.key;}); });
   var hiddenOptional=MEAL_TYPES.filter(function(m){ return m.optional&&!todayLocal.extraMeals.includes(m.key)&&!meals.some(function(x){return x.type===m.key;}); });
-  var divider='<div style="width:1px;align-self:stretch;background:rgba(255,255,255,.12);margin:1px 12px"></div>';
-  var goalTargetW=state.goal&&state.goal.startWeight!=null?Number((state.goal.startWeight+state.goal.targetDeltaKg).toFixed(1)):null;
-  var goalBar='';
-  if(goalTargetW!=null){
-    var losing=state.goal.targetDeltaKg<0;
-    var remKg=weightKg!=null?Number(Math.abs(weightKg-goalTargetW).toFixed(1)):null;
-    var reached=weightKg!=null&&(losing?weightKg<=goalTargetW:weightKg>=goalTargetW);
-    goalBar='<div style="position:fixed;left:12px;right:12px;bottom:calc(62px + var(--sab));z-index:46;padding:6px 12px;background:linear-gradient(145deg,rgba(42,29,73,.98),rgba(27,23,43,.98));border:1px solid rgba(243,137,178,.34);border-radius:14px 14px 0 0;box-shadow:0 -8px 24px rgba(210,55,115,.18);display:flex;justify-content:space-between;align-items:center">'+
-      '<div style="text-align:center"><div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:600">Цель</div><div style="font-size:14px;font-weight:800;color:#fff">'+goalTargetW+' кг</div></div>'+
-      (weightKg!=null?'<div style="text-align:center"><div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:600">Сейчас</div><div style="font-size:14px;font-weight:800;color:#fff">'+weightKg+' кг</div></div>':'')+
-      '<div style="text-align:center"><div style="font-size:10px;color:rgba(255,255,255,.5);font-weight:600">'+(reached?'Результат':(losing?'Осталось':'Набрать'))+'</div><div style="font-size:14px;font-weight:800;color:'+(reached?'var(--good)':'#C88CA3')+'">'+(reached?'🎉 Цель!':(remKg!=null?remKg+' кг':'—'))+'</div></div>'+
-    '</div>';
-  }
+  const goal=state.goal;
+  const target=goal?.startWeight!=null && goal.targetDeltaKg!=null ? r1(Number(goal.startWeight)+Number(goal.targetDeltaKg)) : null;
+  const losing=goal?.targetDeltaKg<0;
+  const remaining=target==null||weightKg==null ? null : r1((losing?1:-1)*(weightKg-target));
+  const kg=n=>n==null?'—':Number(n).toLocaleString('ru-RU',{maximumFractionDigits:1})+' кг';
+  const goalBar=`<aside class="diWeight" aria-label="Вес">
+    <div>Цель<b>${kg(target)}</b></div>
+    <div>Сейчас<b>${kg(weightKg)}</b></div>
+    <div>${remaining!=null&&remaining<=0?'Результат':target==null||losing?'Осталось':'Набрать'}<b>${remaining!=null&&remaining<=0?'Достигнута':kg(remaining)}</b></div>
+  </aside>`;
   function macro(label,key){
     const value=Math.round(eaten[key]),target=Math.round(mt[key]),pct=target?Math.round(value/target*100):0;
     return `<div><div class="diTank"><i style="height:${Math.min(100,pct)}%"></i><b style="color:${pct>=42?'white':'#df0060'}!important">${pct}%</b></div>${label}<div class="diGrams">${value} <small>/ ${target} г</small></div></div>`;
@@ -989,73 +964,10 @@ function renderToday(){
     h+=`<button class="diMeal" onclick="openMealSheet('${m.key}')"><small>${esc(items.at(-1)?.time||m.time)}</small><i class="${items.length?'full':''}"></i><span>${m.label}<small>${items.length?esc(items.map(x=>x.name||x.title||'Блюдо').join(', ')):'Добавить блюдо'}</small></span>${items.length?'<b>'+sum+'<small>ккал</small></b>':'<span class="diPlus">'+diaryArt('mealPlus',26)+'</span>'}</button>`;
   });
   if(hiddenOptional.length)h+=`<button class="diLink diExtra" onclick="addExtraMeal('${hiddenOptional[0].key}')">＋　Добавить перекус</button>`;
-  h+='<div><details><summary class="diSoft">Совет тренера и цель</summary>';
-  // coach column — only relevant for the current day
-  if(!isToday){
-    // no coach card for past/future days
-  } else if(over){
-    h+='<div style="flex:.75;min-width:0;border:1px solid rgba(255,107,107,.45);background:linear-gradient(155deg,#fff5f6,#fae6eb);border-radius:16px;padding:10px;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 8px 22px rgba(30,8,16,.18)">'+
-      '<div style="display:flex;align-items:center;gap:7px;margin-bottom:6px"><span style="width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,107,107,.13);color:#ff8b96"><svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg></span><span style="color:#ff9ca5;font-size:11px;font-weight:900">Выше нормы</span></div>'+
-      '<div style="color:#fff;font-size:12px;line-height:15px;font-weight:800">Сегодня на '+overTarget+' ккал больше</div>'+
-      '<div style="color:rgba(255,255,255,.62);font-size:10px;line-height:13px;margin-top:4px">Ничего страшного. Завтра просто возвращаемся к обычному плану.</div></div>';
-  } else {
-    h+='<div style="flex:.75;min-width:0;display:flex;flex-direction:column;text-align:left;border-radius:16px;border:1px solid var(--primaryDim);background:linear-gradient(160deg,#FFF9FB,#F6E8EE);padding:9px">'+
-      '<div style="display:flex;align-items:center;gap:5px;margin-bottom:4px"><div style="font-size:13px">🌸</div><div style="color:var(--primary);font-size:11px;font-weight:800">Совет тренера</div>'+(todayLocal.tipLoading?'<span class="spin" style="width:9px;height:9px;margin:0 0 0 2px;border-width:1.5px"></span>':'')+'</div>'+
-      '<div style="color:var(--text);font-size:11px;line-height:14px">'+esc(todayLocal.aiTip||advice).replace(/[🔥💪]/g,'').replace(/\s{2,}/g,' ')+'</div>'+
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"><button class="diRefresh" onclick="askAlina(true)">'+diaryArt('refresh',20)+' Обновить</button><img src="img/trainer.png" style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid var(--primary);box-shadow:0 0 8px rgba(243,137,178,.6)"></div>'+
-      '</div>';
-  }
-  h+=goalBar+'</details></div></div>';
+  h+='</div>'+goalBar;
   return h;
 }
 function addExtraMeal(k){ todayLocal.extraMeals.push(k); render(); }
-function todayAdviceKey(){
-  var date=ui.viewDate,weightKg=latestWeight(state),burned=burnedToday(state,date,weightKg);
-  var eaten=eatenToday(state,date),meals=todayMeals(state,date);
-  return date+'|'+burned+'|'+meals.length+'|'+Math.round(eaten.kcal)+'|'+Math.round(eaten.protein)+'|'+Math.round(eaten.fat)+'|'+Math.round(eaten.carbs);
-}
-function afterTodayRender(){
-  var date=ui.viewDate; if(date!==todayStr()) return;
-  var weightKg=latestWeight(state),burned=burnedToday(state,date,weightKg);
-  var budget=dailyTarget(state)+burned,eaten=eatenToday(state,date),meals=todayMeals(state,date);
-  var key=todayAdviceKey();
-  if(todayLocal.tipKey===key) return;
-  try{
-    var saved=JSON.parse(localStorage.getItem('trainer_advice_'+date)||'null');
-    if(saved&&saved.key===key&&saved.text){
-      todayLocal.tipKey=key; todayLocal.aiTip=saved.text; render(); return;
-    }
-  }catch(e){}
-  todayLocal.tipKey=key;
-  if(eaten.kcal>budget) return;
-  // Без новых записей оставляем стабильный локальный совет и не обращаемся к ИИ.
-  if(!meals.length&&burned<=0){ todayLocal.aiTip=null; return; }
-  askAlina(false);
-}
-function fallbackCoachTip(previous){
-  var left=Math.max(0,Math.round(dailyTarget(state)+burnedToday(state,ui.viewDate,latestWeight(state))-eatenToday(state,ui.viewDate).kcal));
-  var variants=[
-    'Алина, собери следующий приём из белка, овощей и небольшого гарнира — ориентируйся примерно на '+Math.min(left,420)+' ккал.',
-    'Алина, сегодня сделай ставку на белок: курица, рыба или творог с овощами помогут спокойно уложиться в норму.',
-    'Алина, перед следующим приёмом выпей воды, а затем выбери полноценную порцию без спешки — так легче почувствовать сытость.',
-    'Алина, если захочется перекусить, выбери йогурт или творог с ягодами и оставь запас калорий на основной приём.'
-  ];
-  var clean=String(previous||'').trim();
-  return variants.find(function(v){return v!==clean;})||variants[(Date.now()>>>4)%variants.length];
-}
-function askAlina(manual){
-  var date=ui.viewDate; var weightKg=latestWeight(state); var burned=burnedToday(state,date,weightKg);
-  var budget=dailyTarget(state)+burned; var eaten=eatenToday(state,date); var mt=macroTargets(state); var meals=todayMeals(state,date);
-  if(eaten.kcal>budget) return;
-  todayLocal.tipLoading=true;
-  var loaderBtn=document.querySelector('.card button[onclick="askAlina()"]'); if(loaderBtn) loaderBtn.innerHTML='<span class="spin" style="width:16px;height:16px;margin:0;border-width:2px"></span>';
-  var goalText=state.goal?((state.goal.targetDeltaKg<0?'сбросить':'набрать')+' '+Math.abs(state.goal.targetDeltaKg)+' кг за '+state.goal.periodDays+' дн.'):null;
-  coachTip({name:(state.profile&&state.profile.name)||'Алина',goalText:goalText,target:budget,eaten:Math.round(eaten.kcal),left:Math.round(budget-eaten.kcal),burned:burned,
-    protein:Math.round(eaten.protein),pTarget:mt.protein,fat:Math.round(eaten.fat),fTarget:mt.fat,carbs:Math.round(eaten.carbs),cTarget:mt.carbs,
-    hour:new Date().getHours(),meals:meals.map(function(m){return m.name;}),avoid:todayLocal.aiTip,nonce:Math.floor(Math.random()*1000)})
-  .then(function(tip){ if(manual&&tip===todayLocal.aiTip) tip=fallbackCoachTip(todayLocal.aiTip); todayLocal.aiTip=tip; todayLocal.tipKey=todayAdviceKey(); todayLocal.tipLoading=false; try{localStorage.setItem('trainer_advice_'+ui.viewDate,JSON.stringify({key:todayLocal.tipKey,text:tip}));}catch(e){} if(ui.tab==='today') render(); })
-  .catch(function(){ var tip=fallbackCoachTip(todayLocal.aiTip); todayLocal.aiTip=tip; todayLocal.tipKey=todayAdviceKey(); todayLocal.tipLoading=false; try{localStorage.setItem('trainer_advice_'+ui.viewDate,JSON.stringify({key:todayLocal.tipKey,text:tip}));}catch(e){} if(ui.tab==='today') render(); });
-}
 /* ===== MODALS DISPATCH ===== */
 function renderModals(){
   var m=document.getElementById('modals'); var h='';
@@ -1817,7 +1729,7 @@ function renderHistory(){
   return h;
 }
 function histSelect(ds){ histLocal.selected=ds; render(); }
-function histEditDay(ds){ ui.viewDate=ds; todayLocal.aiTip=null; todayLocal.tipKey=null; setTab('today'); }
+function histEditDay(ds){ ui.viewDate=ds; setTab('today'); }
 
 /* ===== ACTIVITY SCREEN ===== */
 function renderActivity(){
