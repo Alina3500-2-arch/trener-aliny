@@ -47,12 +47,18 @@ window.PlannerCore = (function () {
   function occurrence(rule, day) {
     var code=(rule?.historyId||rule?.id||'').split('repeat:publish-')[1];
     var planned=code&&window.PublicationCheck?.has?.(day,code);
-    var evening = code === 'slots' && day >= '2026-12-25';
-    if(code&&!planned&&!evening)return null;
+    var weekday = parse(day).getDay();
+    var reminder = day >= '2026-12-25' && (
+      (code === 'slots' && weekday >= 1 && weekday <= 5) ||
+      (code === 'slotsAM' && weekday === 1));
+    var clinicSlots = code === 'slots' || code === 'slotsAM';
+    if(code&&!planned&&!reminder)return null;
     if (!rule || day < rule.from || (rule.until && day >= rule.until) || rule.skipped?.[day]) return null;
-    if (!planned && !rule.weekdays.includes(parse(day).getDay())) return null;
+    if (!planned && !reminder && !rule.weekdays.includes(parse(day).getDay())) return null;
     var pub=window.PublicationCheck?.summary(rule,day);
-    return { id: rule.id, title: rule.title, time: code ? pub?.time||(evening?'18:00':'') : rule.time, link: rule.link, done: !!pub?.done||!!rule.done?.[day], recurring: true, pub:pub };
+    var time = code ? pub?.time || '' : rule.time;
+    if (reminder && !time) time = code === 'slotsAM' ? '09:00' : '18:00';
+    return { id: rule.id, title: rule.title, time, link: rule.link, done: !!pub?.done || (!clinicSlots && !!rule.done?.[day]), recurring: true, pub:pub, clinicSlots };
   }
 
   function startSeries(db, day, task, weekdays, done) {
@@ -175,7 +181,7 @@ window.PlannerCore = (function () {
         var state = t.done ? 'done' : t.pub?.alert ? 'overdue' : D.date < today && !t.pub ? 'missed' : 'open';
         var schedule = t.pub ? 'По календарю' : rule.weekdays.length === 7 ? 'Каждый день' :
           NAMES.filter(function (_, i) { return rule.weekdays.includes((i + 1) % 7); }).join(' · ');
-        return { ...item(D.date, t, state, t.done&&t.pub&&!t.pub.done?'Вручную · '+t.pub.note:t.pub?.note||'', D.date >= today&&!t.pub?.done), pubLate:!!t.pub?.alert&&!t.done, recurring: true, schedule: schedule };
+        return { ...item(D.date, t, state, t.done&&t.pub&&!t.pub.done?'Вручную · '+t.pub.note:t.pub?.note||'', D.date >= today&&!t.pub?.done&&!t.clinicSlots), pubLate:!!t.pub?.alert&&!t.done, recurring: true, schedule: schedule };
       }).filter(Boolean);
       var items = [];
       (db[D.date] || []).forEach(function (t) {
@@ -243,7 +249,7 @@ window.PlannerCore = (function () {
   }
 
   function setDone(db, day, id, value, today) {
-    var t = find(db, day, id); if (!t) return null;
+    var t = find(db, day, id); if (!t || t.clinicSlots) return null;
     t.done = !!value;
     if (t.recurring) {
       var done = series(db)[id].done ||= {};

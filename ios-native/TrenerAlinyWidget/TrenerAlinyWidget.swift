@@ -904,10 +904,13 @@ private struct DailyTasksProvider: TimelineProvider {
             for i in latest.days.indices {
                 let date = latest.days[i].date
                 var rows = report.days[date] ?? [:]
-                if rows["slots"] == nil && latest.days[i].tasks.contains(where: {
-                    $0.publicationCode == "slots" || $0.id == "repeat:publish-slots"
-                }) {
-                    rows["slots"] = Row(ok: 0, total: 0, time: "18:00", failed: false)
+                // Preserve scheduled reminders from the planner until a publication is verified.
+                for code in ["slotsAM", "slots"] where rows[code] == nil {
+                    if latest.days[i].tasks.contains(where: {
+                        $0.publicationCode == code || $0.id == "repeat:publish-" + code
+                    }) {
+                        rows[code] = Row(ok: 0, total: 0, time: code == "slotsAM" ? "09:00" : "18:00", failed: false)
+                    }
                 }
                 var tasks = latest.days[i].tasks
                 var positions: [String: Int] = [:]
@@ -958,15 +961,16 @@ private struct DailyTasksProvider: TimelineProvider {
                 for j in tasks.indices {
                     guard let code = tasks[j].publicationCode, let row = rows[code] else { continue }
                     let verified = row.total > 0 && row.ok == row.total
-                    let done = verified || tasks[j].manualDone == true
+                    let clinicSlots = code == "slots" || code == "slotsAM"
+                    let done = verified || (!clinicSlots && tasks[j].manualDone == true)
                     let late = row.failed || (!row.time.isEmpty && date + " " + row.time < report.now)
                     tasks[j].done = done
                     tasks[j].state = done ? "done" : (late ? "overdue" : "open")
                     tasks[j].overdue = !done && late
-                    tasks[j].tappable = !verified
+                    tasks[j].tappable = !verified && !clinicSlots
                     tasks[j].note = verified ? "Подтверждено" : (done ? "Вручную" : (late ? "Нет подтверждения" : "По плану"))
                     if done { tasks[j].time = nil }
-                    else { tasks[j].time = row.time.isEmpty ? (code == "slots" ? "18:00" : nil) : row.time }
+                    else { tasks[j].time = row.time.isEmpty ? (code == "slots" ? "18:00" : (code == "slotsAM" ? "09:00" : nil)) : row.time }
                 }
                 latest.days[i].tasks = tasks.filter { $0.publicationCode != nil } + tasks.filter { $0.publicationCode == nil }
             }
